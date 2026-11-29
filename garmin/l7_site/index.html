@@ -15,9 +15,9 @@ html, body { margin: 0; background: #c8ecff; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js" integrity="sha384-CjloA8y00+1SDAUkjs099PVfnY2KmDC2BZnws9kh8D/lX1s46w6EPhpXdqMfjK6i" crossorigin="anonymous"></script>
 <script>
-// Stands in for the claude.ai page runtime: loads the five JSON files next to this page.
+// Stands in for the claude.ai page runtime: loads the JSON files next to this page.
 window.dash = (function () {
-  const names = ['days', 'activities', 'highlights', 'week', 'activity_hr'];
+  const names = ['days', 'activities', 'highlights', 'week', 'activity_hr', 'zones', 'plan', 'plan_activities', 'plan_activity_hr'];
   const sources = {};
   const drawers = {};
   const listeners = [];
@@ -231,6 +231,38 @@ window.dash = (function () {
   @keyframes wr-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
   @keyframes wr-blink { 50% { visibility: hidden; } }
 }
+/* tabs and calendar */
+.wr-tabs { margin-top: -14px; }
+.wr-tabs button { font-size: 15px; padding: 6px 14px; }
+.wr-view { display: flex; flex-direction: column; gap: 28px; }
+.wr-view[hidden] { display: none; }
+.wr-cal-week { display: flex; flex-direction: column; gap: 10px; }
+.wr-cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; padding: 4px; }
+.wr-cal-dow { text-align: center; color: var(--k); font-size: 10px; }
+.wr-cday { font: inherit; font-size: 10px; color: #fff; text-align: center; cursor: pointer; min-width: 0; padding: 6px 2px 6px; background: var(--panel); border: 2px solid var(--line); border-top: 6px solid var(--sport); box-shadow: 0 0 0 2px var(--k), 3px 3px 0 2px var(--k); display: flex; flex-direction: column; align-items: center; gap: 3px; font-variant-numeric: tabular-nums; }
+.wr-cday:active { translate: 3px 3px; box-shadow: 0 0 0 2px var(--k); }
+.wr-cday.is-today { outline: 3px solid var(--gold); outline-offset: 2px; }
+.wr-cday-n { font-size: 15px; line-height: 1.2; }
+.wr-cday-s { color: var(--muted); }
+.wr-cday-m { color: var(--sport); }
+.wr-marks { display: flex; gap: 3px; min-height: 14px; }
+.wr-mark { width: 14px; height: 14px; line-height: 14px; font-size: 9px; color: var(--k); box-shadow: 0 0 0 1px var(--k); }
+.wr-mark.is-hit { background: #58c858; } .wr-mark.is-short { background: #f8b838; } .wr-mark.is-miss { background: #e23a33; color: #fff; }
+.wr-cal-legend { display: flex; gap: 14px; font-size: 10px; color: var(--k); padding: 0 4px; }
+.wr-cal-legend .wr-mark { display: inline-block; vertical-align: -3px; margin-right: 6px; }
+.wr-pop { width: min(620px, calc(100vw - 16px)); max-width: none; max-height: calc(100dvh - 24px); padding: 0; border: 3px solid var(--line); background: var(--sky2); box-shadow: 0 0 0 3px var(--k), 4px 4px 0 3px var(--k); overflow: auto; overscroll-behavior: contain; }
+.wr-pop::backdrop { background: rgba(26, 18, 32, .6); }
+.wr-pop-in { display: flex; flex-direction: column; gap: 16px; padding: 12px 10px 18px; }
+.wr-pop-close { font: inherit; font-size: 15px; width: 36px; min-height: 32px; cursor: pointer; border: 2px solid #fff; background: var(--gold); color: var(--k); box-shadow: 0 0 0 2px var(--k), 3px 3px 0 2px var(--k); }
+.wr-goal { background: var(--panel); border: 3px solid var(--line); box-shadow: 0 0 0 3px var(--k), 4px 4px 0 3px var(--k); padding: 12px; display: flex; flex-direction: column; gap: 10px; margin: 0 4px; }
+.wr-goal-t { font-size: 15px; line-height: 1.4; color: var(--gold); }
+.wr-goal-z { align-self: flex-start; font-size: 10px; padding: 0 6px; color: var(--k); background: var(--sport); box-shadow: 0 0 0 2px var(--k); }
+.wr-goal-x { font-size: 10px; color: var(--muted); }
+.wr-goal-ps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.wr-goal-p { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; font-variant-numeric: tabular-nums; }
+.wr-goal-p b { font-weight: normal; color: #fff; }
+.wr-goal-p i { font-style: normal; }
+.wr-goal-p .is-hit { color: #58c858; } .wr-goal-p .is-short { color: #f8b838; } .wr-goal-p .is-miss { color: var(--red); }
 @media (max-width: 420px) { .wr-zlist { grid-template-columns: repeat(3, minmax(0, 1fr)); } .wr-tiles { gap: 14px; } .wr-sp-a { left: 26%; } .wr-sp-b { left: 48%; } }
 
 </style>
@@ -242,10 +274,18 @@ window.dash = (function () {
       <i class="wr-sp p2 walk wr-sp-a"></i><i class="wr-sp p1 walk wr-sp-b"></i>
     </div>
     <div class="wr-hud">
-      <h1 class="wr-title">L7 Days Fitness Check In</h1>
-      <p class="wr-dates" data-draw="t-range" data-source="week" data-field="range_label" data-row="0">—</p>
+      <h1 class="wr-title" id="wr-title">L7 Days Fitness Check In</h1>
+      <p class="wr-dates" id="wr-perf-dates" data-draw="t-range" data-source="week" data-field="range_label" data-row="0">—</p>
+      <p class="wr-dates" id="wr-cal-dates" data-draw="cal-range" data-source="plan" hidden>—</p>
     </div>
   </header>
+
+  <div class="wr-seg wr-tabs" role="group" aria-label="Page">
+    <button type="button" data-tab="perf" aria-pressed="true">Performance</button>
+    <button type="button" data-tab="cal" aria-pressed="false">Calendar</button>
+  </div>
+
+  <div class="wr-view" id="wr-perf">
 
   <div class="wr-tiles" id="wr-tiles">
     <div class="wr-tile" id="tile-sleep">
@@ -323,6 +363,28 @@ window.dash = (function () {
       </table>
     </div>
   </section>
+  </div>
+
+  <div class="wr-view" id="wr-cal" hidden>
+    <div id="wr-cal-weeks" data-draw="cal" data-source="plan">—</div>
+  </div>
+
+  <dialog class="wr-pop" id="wr-pop" aria-labelledby="wr-pop-t">
+    <div class="wr-pop-in">
+      <div class="wr-head">
+        <h2 class="wr-h2" id="wr-pop-t">—</h2>
+        <button type="button" class="wr-pop-close" id="wr-pop-close" aria-label="Close">✕</button>
+      </div>
+      <div class="wr-goal" id="wr-pop-goal" data-draw="pop-goal" data-source="plan"></div>
+      <section>
+        <div class="wr-head">
+          <h2 class="wr-h2">Activities</h2>
+          <div class="wr-seg" role="group" aria-label="Person" data-draw="act-who" data-source="days"></div>
+        </div>
+        <div data-draw="pop-acts" data-source="plan_activities"></div>
+      </section>
+    </div>
+  </dialog>
 </div>
 
 <script>
@@ -616,7 +678,7 @@ dash.draw('act-who', (el) => {
     b.type = 'button';
     b.textContent = p;
     b.setAttribute('aria-pressed', String(p === who));
-    b.addEventListener('click', () => { window.wr.actWho = p; dash.draw('act-who'); dash.draw('acts'); });
+    b.addEventListener('click', () => { window.wr.actWho = p; dash.draw('act-who'); dash.draw('acts'); dash.draw('pop-acts'); });
     el.appendChild(b);
   });
 });
@@ -699,18 +761,17 @@ function wrHrChart(r, hrByActivity, zones, mk) {
 }
 </script>
 <script>
-dash.draw('acts', (el) => {
-  const s = dash.data('activities');
+// One person's activity cards, each with its heart rate by minute.
+function wrActivities(el, source, hrSource, idxKey, keep, emptyText) {
+  const s = source;
   if (s.status !== 'ok') { el.textContent = s.status === 'error' ? 'Activities failed to load.' : '—'; return; }
   el.replaceChildren();
   const actInfo = window.wrActWho();
   const actWho = actInfo.who;
   const actP = Math.max(0, actInfo.people.indexOf(actWho));
-  const rows = s.data.filter((r) => !actWho || r.first_name === actWho);
-  if (!rows.length) { el.textContent = 'No activities this week.'; return; }
+  const rows = s.data.filter((r) => keep(r) && (!actWho || r.first_name === actWho));
+  if (!rows.length) { el.textContent = emptyText; return; }
   const unit = window.wr.unit;
-  const colors = dash.colors;
-  const hrSource = dash.data('activity_hr') || {status: 'loading'};
   const hrByActivity = hrSource.status === 'ok' ? d3.group(hrSource.data, (h) => String(h.activity_id)) : null;
   const nav = document.createElement('div');
   nav.className = 'wr-nav';
@@ -781,24 +842,179 @@ dash.draw('acts', (el) => {
   el.append(nav, track);
   const n = rows.length;
   const setIdx = (i) => {
-    window.wr.act = Math.max(0, Math.min(n - 1, i));
-    count.textContent = (window.wr.act + 1) + ' / ' + n;
-    prev.disabled = window.wr.act === 0;
-    next.disabled = window.wr.act === n - 1;
+    window.wr[idxKey] = Math.max(0, Math.min(n - 1, i));
+    count.textContent = (window.wr[idxKey] + 1) + ' / ' + n;
+    prev.disabled = window.wr[idxKey] === 0;
+    next.disabled = window.wr[idxKey] === n - 1;
   };
   const go = (i) => {
     setIdx(i);
-    track.scrollTo({left: window.wr.act * (track.clientWidth + parseFloat(getComputedStyle(track).columnGap || 0)), behavior: window.wrFmt.reduced() ? 'auto' : 'smooth'});
+    track.scrollTo({left: window.wr[idxKey] * (track.clientWidth + parseFloat(getComputedStyle(track).columnGap || 0)), behavior: window.wrFmt.reduced() ? 'auto' : 'smooth'});
   };
-  prev.addEventListener('click', () => go(window.wr.act - 1));
-  next.addEventListener('click', () => go(window.wr.act + 1));
+  prev.addEventListener('click', () => go(window.wr[idxKey] - 1));
+  next.addEventListener('click', () => go(window.wr[idxKey] + 1));
   track.addEventListener('scroll', () => {
     const step = track.clientWidth + parseFloat(getComputedStyle(track).columnGap || 0);
     if (step > 0) setIdx(Math.round(track.scrollLeft / step));
   }, {passive: true});
-  setIdx(Math.min(window.wr.act, n - 1));
-  requestAnimationFrame(() => { const step = track.clientWidth + parseFloat(getComputedStyle(track).columnGap || 0); track.scrollLeft = window.wr.act * step; });
+  setIdx(Math.min(window.wr[idxKey] || 0, n - 1));
+  requestAnimationFrame(() => { const step = track.clientWidth + parseFloat(getComputedStyle(track).columnGap || 0); track.scrollLeft = window.wr[idxKey] * step; });
+}
+
+dash.draw('acts', (el) => {
+  wrActivities(el, dash.data('activities'), dash.data('activity_hr'), 'act', () => true, 'No activities this week.');
 });
+</script>
+<script>
+// Calendar: the plan by day, against what each person did.
+window.wrCal = {
+  sports: {run: /run|jog/i, swim: /swim/i, bike: /cycl|bik|ride|spin/i, mobility: /yoga|mobility|stretch|pilates|breath/i},
+  labels: {run: 'Run', swim: 'Swim', bike: 'Bike', mobility: 'Rest'},
+  colors: {run: '#ff6450', swim: '#78c8ff', bike: '#f8d838', mobility: '#b090ff'},
+  today: () => d3.timeFormat('%Y-%m-%d')(new Date()),
+  date: (s) => d3.utcFormat('%a %b %-d')(d3.utcParse('%Y-%m-%d')(s)),
+  open: null
+};
+const wrMk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+function wrCalPeople() {
+  const people = window.wrActWho().people;
+  const plan = dash.data('plan');
+  if (people.length || plan.status !== 'ok') return people;
+  return Object.keys(plan.data.paces);
+}
+
+// What one person did on one plan day, and how it scores.
+function wrCalActual(day, name) {
+  const s = dash.data('plan_activities');
+  if (s.status !== 'ok') return null;
+  const done = s.data.filter((a) => a.day === day.day && a.first_name === name && window.wrCal.sports[day.sport].test(a.activity_type || ''));
+  if (!done.length) return {status: day.day < window.wrCal.today() ? 'miss' : null, text: day.day < window.wrCal.today() ? 'Missed' : null};
+  const minutes = d3.sum(done, (a) => a.duration_minutes || 0);
+  const z2Share = minutes ? Math.round(d3.sum(done, (a) => a.zone2_minutes || 0) / minutes * 100) : 0;
+  const withHr = done.filter((a) => a.avg_hr != null);
+  const avgHr = withHr.length ? Math.round(d3.sum(withHr, (a) => a.avg_hr * (a.duration_minutes || 0)) / (d3.sum(withHr, (a) => a.duration_minutes || 0) || 1)) : null;
+  let text = Math.round(minutes) + ' min';
+  if (day.z2_percent != null) text += ' · ' + z2Share + '% Z2';
+  else if (day.test && avgHr != null) text += ' · avg ' + avgHr + ' bpm';
+  const hit = minutes >= day.minutes && (day.z2_percent == null || z2Share >= day.z2_percent);
+  return {status: hit ? 'hit' : 'short', text};
+}
+
+dash.draw('cal-range', (el) => {
+  const s = dash.data('plan');
+  if (s.status !== 'ok') { el.textContent = '—'; return; }
+  const days = s.data.days;
+  const last = d3.utcParse('%Y-%m-%d')(days[days.length - 1].day);
+  el.textContent = d3.utcFormat('%a %b %-d')(d3.utcParse('%Y-%m-%d')(days[0].day)) + ' to ' + d3.utcFormat('%a %b %-d, %Y')(last);
+});
+
+dash.draw('cal', (el) => {
+  const s = dash.data('plan');
+  if (s.status !== 'ok') { el.textContent = s.status === 'error' ? 'Plan failed to load.' : '—'; return; }
+  el.replaceChildren();
+  const C = window.wrCal;
+  const today = C.today();
+  const people = wrCalPeople();
+  d3.group(s.data.days, (d) => d.week).forEach((days, week) => {
+    const sec = wrMk('section', 'wr-cal-week');
+    const hours = (d3.sum(days, (d) => d.minutes + d.extra_minutes) / 60).toFixed(1);
+    sec.appendChild(wrMk('h2', 'wr-h2', 'Week ' + week + ' · ' + hours + ' h'));
+    const grid = wrMk('div', 'wr-cal-grid');
+    ['M', 'T', 'W', 'T', 'F', 'S', 'S'].forEach((d) => grid.appendChild(wrMk('div', 'wr-cal-dow', d)));
+    days.forEach((day) => {
+      const b = wrMk('button', 'wr-cday' + (day.day === today ? ' is-today' : ''));
+      b.type = 'button';
+      b.style.setProperty('--sport', C.colors[day.sport]);
+      b.setAttribute('aria-label', C.date(day.day) + ', ' + day.session + ', ' + day.length);
+      b.appendChild(wrMk('span', 'wr-cday-n', String(Number(day.day.slice(8)))));
+      b.appendChild(wrMk('span', 'wr-cday-s', C.labels[day.sport]));
+      b.appendChild(wrMk('span', 'wr-cday-m', day.test ? 'Test' : day.minutes + 'm'));
+      const marks = wrMk('span', 'wr-marks');
+      people.forEach((p) => {
+        const act = wrCalActual(day, p);
+        if (!act || !act.status) return;
+        marks.appendChild(wrMk('span', 'wr-mark is-' + act.status, p.slice(0, 1)));
+      });
+      b.appendChild(marks);
+      b.addEventListener('click', () => wrCalOpen(day.day));
+      grid.appendChild(b);
+    });
+    sec.appendChild(grid);
+    el.appendChild(sec);
+  });
+  const legend = wrMk('div', 'wr-cal-legend');
+  [['is-hit', 'Hit'], ['is-short', 'Short'], ['is-miss', 'Missed']].forEach(([cls, label]) => {
+    const item = wrMk('span');
+    item.append(wrMk('span', 'wr-mark ' + cls), label);
+    legend.appendChild(item);
+  });
+  el.appendChild(legend);
+});
+
+// The tapped day's goal, each person's target and result.
+dash.draw('pop-goal', (el) => {
+  const s = dash.data('plan');
+  const C = window.wrCal;
+  el.replaceChildren();
+  if (s.status !== 'ok' || !C.open) return;
+  const day = s.data.days.find((d) => d.day === C.open);
+  el.style.setProperty('--sport', C.colors[day.sport]);
+  document.getElementById('wr-pop-t').textContent = C.date(day.day);
+  el.appendChild(wrMk('div', 'wr-goal-t', day.session + ' · ' + day.length));
+  if (day.zone) el.appendChild(wrMk('div', 'wr-goal-z', day.zone));
+  if (day.math) el.appendChild(wrMk('div', 'wr-goal-x', day.math));
+  if (day.extra) el.appendChild(wrMk('div', 'wr-goal-x', day.extra + ' · ' + day.extra_minutes + ' min'));
+  const zones = dash.data('zones');
+  const ps = wrMk('div', 'wr-goal-ps');
+  wrCalPeople().forEach((p, i) => {
+    const box = wrMk('div', 'wr-goal-p');
+    box.appendChild(wrMk('span', 'wr-tag p' + (i % 2 + 1), p));
+    const zone = zones.status === 'ok' ? zones.data.find((z) => z.first_name === p) : null;
+    if (day.z2_percent != null && zone) box.appendChild(wrMk('b', null, 'Z2 ' + zone.zone2_low_bpm + '-' + zone.zone2_high_bpm + ' bpm'));
+    if (day.sport === 'run' && !day.test && s.data.paces[p]) box.appendChild(wrMk('b', null, s.data.paces[p]));
+    const act = wrCalActual(day, p);
+    if (act && act.text) box.appendChild(wrMk('i', 'is-' + act.status, act.text));
+    ps.appendChild(box);
+  });
+  el.appendChild(ps);
+});
+
+dash.draw('pop-acts', (el) => {
+  const C = window.wrCal;
+  if (!C.open) { el.replaceChildren(); return; }
+  const empty = C.open > C.today() ? 'Not here yet.' : 'No activities this day.';
+  wrActivities(el, dash.data('plan_activities'), dash.data('plan_activity_hr'), 'calAct', (r) => r.day === C.open, empty);
+});
+
+function wrCalOpen(day) {
+  window.wrCal.open = day;
+  window.wr.calAct = 0;
+  const pop = document.getElementById('wr-pop');
+  pop.showModal();
+  pop.scrollTop = 0;
+  dash.draw('pop-goal');
+  dash.draw('act-who');
+  dash.draw('pop-acts');
+}
+document.getElementById('wr-pop-close').addEventListener('click', () => document.getElementById('wr-pop').close());
+document.getElementById('wr-pop').addEventListener('click', (e) => { if (e.target.id === 'wr-pop') e.target.close(); });
+document.getElementById('wr-pop').addEventListener('close', () => { window.wrCal.open = null; });
+
+// Tabs: Performance is the week behind, Calendar the plan.
+function wrShowTab(tab) {
+  window.wr.tab = tab;
+  document.querySelectorAll('.wr [data-tab]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tab === tab)));
+  document.getElementById('wr-perf').hidden = tab !== 'perf';
+  document.getElementById('wr-cal').hidden = tab !== 'cal';
+  document.getElementById('wr-perf-dates').hidden = tab !== 'perf';
+  document.getElementById('wr-cal-dates').hidden = tab !== 'cal';
+  document.getElementById('wr-title').textContent = tab === 'cal' ? 'Training Calendar' : 'L7 Days Fitness Check In';
+  history.replaceState(null, '', tab === 'cal' ? '#calendar' : location.pathname + location.search);
+  if (tab === 'perf') { dash.draw('chart'); dash.draw('acts'); }
+}
+document.querySelectorAll('.wr [data-tab]').forEach((b) => b.addEventListener('click', () => wrShowTab(b.dataset.tab)));
+if (location.hash === '#calendar') wrShowTab('cal');
 </script>
 <script>
 dash.load();
