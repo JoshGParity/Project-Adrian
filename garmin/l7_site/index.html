@@ -240,16 +240,17 @@ window.dash = (function () {
 .wr-cal-week { display: flex; flex-direction: column; gap: 10px; }
 .wr-cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; padding: 4px; }
 .wr-cal-dow { text-align: center; color: var(--k); font-size: 10px; }
-.wr-cday { font: inherit; font-size: 10px; color: #fff; text-align: center; cursor: pointer; min-width: 0; padding: 6px 2px 6px; background: var(--panel); border: 2px solid var(--line); border-top: 6px solid var(--sport); box-shadow: 0 0 0 2px var(--k), 3px 3px 0 2px var(--k); display: flex; flex-direction: column; align-items: center; gap: 3px; font-variant-numeric: tabular-nums; }
+.wr-cday { font: inherit; font-size: 10px; color: #fff; text-align: center; cursor: pointer; min-width: 0; padding: 6px 2px 6px; background: var(--panel); border: 2px solid var(--line); border-top: 6px solid var(--zone); box-shadow: 0 0 0 2px var(--k), 3px 3px 0 2px var(--k); display: flex; flex-direction: column; align-items: center; gap: 3px; font-variant-numeric: tabular-nums; }
 .wr-cday:active { translate: 3px 3px; box-shadow: 0 0 0 2px var(--k); }
 .wr-cday.is-today { outline: 3px solid var(--gold); outline-offset: 2px; }
 .wr-cday-n { font-size: 15px; line-height: 1.2; }
 .wr-cday-s { color: var(--muted); }
-.wr-cday-m { color: var(--sport); }
+.wr-cday-m { color: var(--zone); }
 .wr-marks { display: flex; gap: 3px; min-height: 14px; }
 .wr-mark { width: 14px; height: 14px; line-height: 14px; font-size: 9px; color: var(--k); box-shadow: 0 0 0 1px var(--k); }
 .wr-mark.is-hit { background: #58c858; } .wr-mark.is-short { background: #f8b838; } .wr-mark.is-miss { background: #e23a33; color: #fff; }
-.wr-cal-legend { display: flex; gap: 14px; font-size: 10px; color: var(--k); padding: 0 4px; }
+.wr-cal-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 10px; color: var(--k); padding: 0 4px; }
+.wr-cal-legend .wr-zkey { display: inline-block; width: 14px; height: 6px; vertical-align: 1px; margin-right: 6px; box-shadow: 0 0 0 1px var(--k); }
 .wr-cal-legend .wr-mark { display: inline-block; vertical-align: -3px; margin-right: 6px; }
 .wr-pop { width: min(620px, calc(100vw - 16px)); max-width: none; max-height: calc(100dvh - 24px); padding: 0; border: 3px solid var(--line); background: var(--sky2); box-shadow: 0 0 0 3px var(--k), 4px 4px 0 3px var(--k); overflow: auto; overscroll-behavior: contain; }
 .wr-pop::backdrop { background: rgba(26, 18, 32, .6); }
@@ -257,7 +258,7 @@ window.dash = (function () {
 .wr-pop-close { font: inherit; font-size: 15px; width: 36px; min-height: 32px; cursor: pointer; border: 2px solid #fff; background: var(--gold); color: var(--k); box-shadow: 0 0 0 2px var(--k), 3px 3px 0 2px var(--k); }
 .wr-goal { background: var(--panel); border: 3px solid var(--line); box-shadow: 0 0 0 3px var(--k), 4px 4px 0 3px var(--k); padding: 12px; display: flex; flex-direction: column; gap: 10px; margin: 0 4px; }
 .wr-goal-t { font-size: 15px; line-height: 1.4; color: var(--gold); }
-.wr-goal-z { align-self: flex-start; font-size: 10px; padding: 0 6px; color: var(--k); background: var(--sport); box-shadow: 0 0 0 2px var(--k); }
+.wr-goal-z { align-self: flex-start; font-size: 10px; padding: 0 6px; color: var(--k); background: var(--zone); box-shadow: 0 0 0 2px var(--k); }
 .wr-goal-x { font-size: 10px; color: var(--muted); }
 .wr-goal-ps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .wr-goal-p { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; font-variant-numeric: tabular-nums; }
@@ -763,6 +764,9 @@ function wrHrChart(r, hrByActivity, zones, mk) {
 </script>
 <script>
 // One person's activity cards, each with its heart rate by minute.
+// Heart rate zones: name, minutes field, color.
+const WR_ZONES = [['Below Z1', 'below_zone1_minutes', '#7078a8'], ['Z1', 'zone1_minutes', '#9890b8'], ['Z2', 'zone2_minutes', '#4888f8'], ['Z3', 'zone3_minutes', '#58c858'], ['Z4', 'zone4_minutes', '#f8b838'], ['Z5', 'zone5_minutes', '#e23a33']];
+
 function wrActivities(el, source, hrSource, idxKey, keep, emptyText) {
   const s = source;
   if (s.status !== 'ok') { el.textContent = s.status === 'error' ? 'Activities failed to load.' : '—'; return; }
@@ -817,7 +821,7 @@ function wrActivities(el, source, hrSource, idxKey, keep, emptyText) {
     kpi('Max HR', 'max_hr', String(r.max_hr), 'bpm');
     kpi('Min HR', 'min_hr', String(r.min_hr), 'bpm');
     card.appendChild(kpis);
-    const zones = [['Below Z1', 'below_zone1_minutes', '#7078a8'], ['Z1', 'zone1_minutes', '#9890b8'], ['Z2', 'zone2_minutes', '#4888f8'], ['Z3', 'zone3_minutes', '#58c858'], ['Z4', 'zone4_minutes', '#f8b838'], ['Z5', 'zone5_minutes', '#e23a33']];
+    const zones = WR_ZONES;
     const zwrap = mk('div');
     zwrap.appendChild(mk('div', 'wr-k', 'Minutes by HR zone'));
     const bar = mk('div', 'wr-zbar');
@@ -871,7 +875,8 @@ dash.draw('acts', (el) => {
 window.wrCal = {
   sports: {run: /run|jog/i, swim: /swim/i, bike: /cycl|bik|ride|spin/i, mobility: /yoga|mobility|stretch|pilates|breath/i},
   labels: {run: 'Run', swim: 'Swim', bike: 'Bike', mobility: 'Rest'},
-  colors: {run: '#ff6450', swim: '#78c8ff', bike: '#f8d838', mobility: '#b090ff'},
+  // Goal zone color, same as the Performance page.
+  zoneColor: (day) => (day.z2_percent != null ? WR_ZONES[2][2] : day.zone ? WR_ZONES[5][2] : 'var(--line)'),
   today: () => d3.timeFormat('%Y-%m-%d')(new Date()),
   date: (s) => d3.utcFormat('%a %b %-d')(d3.utcParse('%Y-%m-%d')(s)),
   open: null
@@ -926,7 +931,7 @@ dash.draw('cal', (el) => {
     days.forEach((day) => {
       const b = wrMk('button', 'wr-cday' + (day.day === today ? ' is-today' : ''));
       b.type = 'button';
-      b.style.setProperty('--sport', C.colors[day.sport]);
+      b.style.setProperty('--zone', C.zoneColor(day));
       b.setAttribute('aria-label', C.date(day.day) + ', ' + day.session + ', ' + day.length);
       b.appendChild(wrMk('span', 'wr-cday-n', String(Number(day.day.slice(8)))));
       b.appendChild(wrMk('span', 'wr-cday-s', C.labels[day.sport]));
@@ -945,6 +950,13 @@ dash.draw('cal', (el) => {
     el.appendChild(sec);
   });
   const legend = wrMk('div', 'wr-cal-legend');
+  [[WR_ZONES[2][2], 'Z2'], [WR_ZONES[5][2], 'All out'], ['var(--line)', 'Rest']].forEach(([color, label]) => {
+    const item = wrMk('span');
+    const key = wrMk('span', 'wr-zkey');
+    key.style.background = color;
+    item.append(key, label);
+    legend.appendChild(item);
+  });
   [['is-hit', 'Hit'], ['is-short', 'Short'], ['is-miss', 'Missed']].forEach(([cls, label]) => {
     const item = wrMk('span');
     item.append(wrMk('span', 'wr-mark ' + cls), label);
@@ -960,7 +972,7 @@ dash.draw('pop-goal', (el) => {
   el.replaceChildren();
   if (s.status !== 'ok' || !C.open) return;
   const day = s.data.days.find((d) => d.day === C.open);
-  el.style.setProperty('--sport', C.colors[day.sport]);
+  el.style.setProperty('--zone', C.zoneColor(day));
   document.getElementById('wr-pop-t').textContent = C.date(day.day);
   el.appendChild(wrMk('div', 'wr-goal-t', day.session + ' · ' + day.length));
   if (day.zone) el.appendChild(wrMk('div', 'wr-goal-z', day.zone));
