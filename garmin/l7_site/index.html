@@ -248,7 +248,7 @@ window.dash = (function () {
 .wr-cday-m { color: var(--zone); }
 .wr-marks { display: flex; gap: 3px; min-height: 14px; }
 .wr-mark { width: 14px; height: 14px; line-height: 14px; font-size: 9px; color: var(--k); box-shadow: 0 0 0 1px var(--k); }
-.wr-mark.is-hit { background: #58c858; } .wr-mark.is-short { background: #f8b838; } .wr-mark.is-miss { background: #e23a33; color: #fff; }
+.wr-mark.is-hit { background: #58c858; } .wr-mark.is-miss { background: #e23a33; color: #fff; }
 .wr-cal-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 10px; color: var(--k); padding: 0 4px; }
 .wr-cal-legend .wr-zkey { display: inline-block; width: 14px; height: 6px; vertical-align: 1px; margin-right: 6px; box-shadow: 0 0 0 1px var(--k); }
 .wr-cal-legend .wr-mark { display: inline-block; vertical-align: -3px; margin-right: 6px; }
@@ -264,7 +264,7 @@ window.dash = (function () {
 .wr-goal-p { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; font-variant-numeric: tabular-nums; }
 .wr-goal-p b { font-weight: normal; color: #fff; }
 .wr-goal-p i { font-style: normal; }
-.wr-goal-p .is-hit { color: #58c858; } .wr-goal-p .is-short { color: #f8b838; } .wr-goal-p .is-miss { color: var(--red); }
+.wr-goal-p .is-hit { color: #58c858; } .wr-goal-p .is-miss { color: var(--red); }
 @media (max-width: 420px) { .wr-zlist { grid-template-columns: repeat(3, minmax(0, 1fr)); } .wr-tiles { gap: 14px; } .wr-sp-a { left: 26%; } .wr-sp-b { left: 48%; } }
 
 </style>
@@ -764,8 +764,8 @@ function wrHrChart(r, hrByActivity, zones, mk) {
 </script>
 <script>
 // One person's activity cards, each with its heart rate by minute.
-// Heart rate zones: name, minutes field, color.
-const WR_ZONES = [['Below Z1', 'below_zone1_minutes', '#7078a8'], ['Z1', 'zone1_minutes', '#9890b8'], ['Z2', 'zone2_minutes', '#4888f8'], ['Z3', 'zone3_minutes', '#58c858'], ['Z4', 'zone4_minutes', '#f8b838'], ['Z5', 'zone5_minutes', '#e23a33']];
+// Heart rate zones in Garmin's colors: gray, blue, green, orange, red.
+const WR_ZONES = [['Below Z1', 'below_zone1_minutes', '#7078a8'], ['Z1', 'zone1_minutes', '#a8a8a8'], ['Z2', 'zone2_minutes', '#4888f8'], ['Z3', 'zone3_minutes', '#58c858'], ['Z4', 'zone4_minutes', '#f88830'], ['Z5', 'zone5_minutes', '#e23a33']];
 
 function wrActivities(el, source, hrSource, idxKey, keep, emptyText) {
   const s = source;
@@ -904,7 +904,8 @@ function wrCalActual(day, name) {
   if (day.z2_percent != null) text += ' · ' + z2Share + '% Z2';
   else if (day.test && avgHr != null) text += ' · avg ' + avgHr + ' bpm';
   const hit = minutes >= day.minutes && (day.z2_percent == null || z2Share >= day.z2_percent);
-  return {status: hit ? 'hit' : 'short', text};
+  if (hit) return {status: 'hit', text};
+  return {status: day.day < window.wrCal.today() ? 'miss' : null, text};
 }
 
 dash.draw('cal-range', (el) => {
@@ -922,6 +923,15 @@ dash.draw('cal', (el) => {
   const C = window.wrCal;
   const today = C.today();
   const people = wrCalPeople();
+  const zoneKey = wrMk('div', 'wr-cal-legend');
+  WR_ZONES.slice(1).forEach(([name, , color]) => {
+    const item = wrMk('span');
+    const key = wrMk('span', 'wr-zkey');
+    key.style.background = color;
+    item.append(key, name);
+    zoneKey.appendChild(item);
+  });
+  el.appendChild(zoneKey);
   d3.group(s.data.days, (d) => d.week).forEach((days, week) => {
     const sec = wrMk('section', 'wr-cal-week');
     const hours = (d3.sum(days, (d) => d.minutes + d.extra_minutes) / 60).toFixed(1);
@@ -950,14 +960,7 @@ dash.draw('cal', (el) => {
     el.appendChild(sec);
   });
   const legend = wrMk('div', 'wr-cal-legend');
-  [[WR_ZONES[2][2], 'Z2'], [WR_ZONES[5][2], 'All out'], ['var(--line)', 'Rest']].forEach(([color, label]) => {
-    const item = wrMk('span');
-    const key = wrMk('span', 'wr-zkey');
-    key.style.background = color;
-    item.append(key, label);
-    legend.appendChild(item);
-  });
-  [['is-hit', 'Hit'], ['is-short', 'Short'], ['is-miss', 'Missed']].forEach(([cls, label]) => {
+  [['is-hit', 'Hit'], ['is-miss', 'Missed']].forEach(([cls, label]) => {
     const item = wrMk('span');
     item.append(wrMk('span', 'wr-mark ' + cls), label);
     legend.appendChild(item);
