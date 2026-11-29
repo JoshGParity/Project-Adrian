@@ -22,11 +22,13 @@ jobs:
         with:
           persist-credentials: false
 
-      # Copy the page into a fresh site folder.
+      # Copy the page, manifest and icons to the site.
       - name: Start the site folder
         run: |
           mkdir _site
           cp garmin/l7_site/index.html _site/index.html
+          cp garmin/l7_site/manifest.webmanifest _site/manifest.webmanifest
+          cp -r garmin/l7_site/icons _site/icons
 
       # Write the four data files. Logs show counts only.
       - name: Write the L7 data files
