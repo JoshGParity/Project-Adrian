@@ -1,4 +1,4 @@
-"""Write the L7 fitness page's five data files from Supabase."""
+"""Write the L7 fitness page's eight data files from Supabase."""
 
 import datetime
 import decimal
@@ -23,6 +23,8 @@ METERS_PER_KILOMETER = decimal.Decimal('1000')
 METERS_PER_MILE = decimal.Decimal('1609.344')
 ZONE_FIELDS = ['zone1_minutes', 'zone2_minutes', 'zone3_minutes', 'zone4_minutes', 'zone5_minutes']
 ZONE_FLOOR_FIELDS = ['zone1_floor_bpm', 'zone2_floor_bpm', 'zone3_floor_bpm', 'zone4_floor_bpm', 'zone5_floor_bpm']
+LATEST_ACTIVITIES_LIMIT = 50
+PLAN_FILE_NAME = 'plan.json'
 
 
 def main():
@@ -41,15 +43,39 @@ def main():
     highlights = build_highlights(day_rows, activity_rows)
     week = build_week(day_rows, activity_rows, first_day, today)
     activity_hr = build_activity_hr(activity_rows)
+    zones = build_zones(day_rows)
+
+    # The calendar covers the plan's days.
+    plan_days = read_plan_days()
+    plan_first_day = datetime.date.fromisoformat(plan_days[0]['day'])
+    plan_last_day = datetime.date.fromisoformat(plan_days[len(plan_days) - 1]['day'])
+    plan_activity_rows = read_rows(ACTIVITY_TABLE_PATH, plan_first_day, plan_last_day, 'start_time_local.asc')
+    plan_activities = build_activities(day_rows, plan_activity_rows)
+    plan_activity_hr = build_activity_hr(plan_activity_rows)
 
     write_file(site_folder, 'days.json', days)
     write_file(site_folder, 'activities.json', activities)
     write_file(site_folder, 'highlights.json', highlights)
     write_file(site_folder, 'week.json', week)
     write_file(site_folder, 'activity_hr.json', activity_hr)
+    write_file(site_folder, 'zones.json', zones)
+    write_file(site_folder, 'plan_activities.json', plan_activities)
+    write_file(site_folder, 'plan_activity_hr.json', plan_activity_hr)
 
     # Logs show counts only.
-    print(f'{first_day} to {today}: {len(days)} days, {len(activities)} activities, {len(activity_hr)} heart-rate minutes.')
+    print(f'{first_day} to {today}: {len(days)} days, {len(activities)} activities, {len(activity_hr)} heart-rate minutes, {len(zones)} zone sets.')
+    print(f'{plan_first_day} to {plan_last_day}: {len(plan_activities)} plan activities, {len(plan_activity_hr)} heart-rate minutes.')
+
+
+def read_plan_days():
+    # The plan file sits next to this script.
+    script_path = os.path.abspath(__file__)
+    script_folder = os.path.dirname(script_path)
+    plan_path = os.path.join(script_folder, PLAN_FILE_NAME)
+    with open(plan_path) as plan_file:
+        plan = json.load(plan_file)
+
+    return plan['days']
 
 
 def read_rows(table_path, first_day, last_day, order):
@@ -83,6 +109,27 @@ def read_activity_hr_rows(activity_id):
         ('order', 'minute.asc'),
     ])
     table_url = supabase_url + ACTIVITY_HR_TABLE_PATH + '?' + query
+
+    secret_key = os.environ['SUPABASE_SECRET_KEY']
+    read_headers = {'apikey': secret_key, 'Accept': 'application/json'}
+    read_request = urllib.request.Request(table_url, headers=read_headers)
+
+    response = urllib.request.urlopen(read_request, timeout=READ_TIMEOUT_SECONDS)
+    rows = json.loads(response.read())
+    response.close()
+    return rows
+
+
+def read_latest_zone_rows():
+    # Newest activities that have zone floors, newest first.
+    supabase_url = os.environ['SUPABASE_URL']
+    query = urllib.parse.urlencode([
+        ('select', 'garmin_user_id,zone2_floor_bpm,zone3_floor_bpm'),
+        ('zone2_floor_bpm', 'not.is.null'),
+        ('order', 'start_time_local.desc'),
+        ('limit', str(LATEST_ACTIVITIES_LIMIT)),
+    ])
+    table_url = supabase_url + ACTIVITY_TABLE_PATH + '?' + query
 
     secret_key = os.environ['SUPABASE_SECRET_KEY']
     read_headers = {'apikey': secret_key, 'Accept': 'application/json'}
@@ -175,6 +222,31 @@ def build_activity_hr(activity_rows):
             activity_hr.append(minute_row)
 
     return activity_hr
+
+
+def build_zones(day_rows):
+    first_names = find_first_names(day_rows)
+    zone_rows = read_latest_zone_rows()
+
+    # Rows run newest first, so keep each user's first row.
+    zones = []
+    seen_user_ids = []
+    for i in range(len(zone_rows)):
+        zone_row = zone_rows[i]
+        garmin_user_id = zone_row['garmin_user_id']
+        if garmin_user_id in seen_user_ids:
+            continue
+        seen_user_ids.append(garmin_user_id)
+
+        # Zone 2 ends one beat below zone 3's floor.
+        zone = {
+            'first_name': first_names[garmin_user_id],
+            'zone2_low_bpm': zone_row['zone2_floor_bpm'],
+            'zone2_high_bpm': zone_row['zone3_floor_bpm'] - 1,
+        }
+        zones.append(zone)
+
+    return zones
 
 
 def find_first_names(day_rows):
