@@ -1060,9 +1060,9 @@ dash.draw('cal', (el) => {
   });
   el.appendChild(zoneKey);
 
-  // Each week folds in half: Monday to Thursday, then Friday to Sunday.
+  // One whole week per page.
   const pages = [];
-  for (let i = 0; i < days.length; i += 7) pages.push(days.slice(i, i + 4), days.slice(i + 4, i + 7));
+  for (let i = 0; i < days.length; i += 7) pages.push(days.slice(i, i + 7));
   if (C.page == null) {
     const found = pages.findIndex((p) => p.some((d) => d.day === today));
     C.page = found >= 0 ? found : 0;
@@ -1074,8 +1074,8 @@ dash.draw('cal', (el) => {
   const next = wrMk('button', 'wr-cw-arrow', '›');
   back.type = 'button';
   next.type = 'button';
-  back.setAttribute('aria-label', 'Earlier days');
-  next.setAttribute('aria-label', 'Later days');
+  back.setAttribute('aria-label', 'Earlier week');
+  next.setAttribute('aria-label', 'Later week');
   back.disabled = C.page === 0;
   next.disabled = C.page === pages.length - 1;
   back.addEventListener('click', () => { C.page -= 1; dash.draw('cal'); });
@@ -1083,22 +1083,25 @@ dash.draw('cal', (el) => {
   nav.append(back, wrMk('span', null, C.date(page[0].day) + ' – ' + C.date(page[page.length - 1].day)), next);
   el.appendChild(nav);
 
-  const grid = wrMk('div', 'wr-cw-days');
-  page.forEach((day) => {
-    const col = wrMk(day.pre ? 'div' : 'button', 'wr-cw-day' + (day.pre ? ' is-pre' : '') + (day.day === today ? ' is-today' : ''));
-    col.style.setProperty('--zone', day.pre ? 'var(--panel2)' : C.zoneColor(day));
-    col.appendChild(wrMk('span', 'wr-cw-dow', d3.utcFormat('%a')(d3.utcParse('%Y-%m-%d')(day.day))));
-    col.appendChild(wrMk('span', 'wr-cw-n', String(Number(day.day.slice(8)))));
-    col.appendChild(wrMk('span', 'wr-cw-sess', day.pre ? 'No plan' : day.test ? 'Test' : C.labels[day.sport] + ' ' + day.minutes + 'm'));
-    people.forEach((p, i) => col.appendChild(wrCalPerson(day, p, i, acts, today)));
-    if (!day.pre) {
-      col.type = 'button';
-      col.setAttribute('aria-label', C.date(day.day) + ', ' + day.session + ', ' + day.length);
-      col.addEventListener('click', () => wrCalOpen(day.day));
-    }
-    grid.appendChild(col);
+  // The week folded in half: Monday to Thursday on top, Friday to Sunday below.
+  [page.slice(0, 4), page.slice(4, 7)].forEach((half) => {
+    const grid = wrMk('div', 'wr-cw-days');
+    half.forEach((day) => {
+      const col = wrMk(day.pre ? 'div' : 'button', 'wr-cw-day' + (day.pre ? ' is-pre' : '') + (day.day === today ? ' is-today' : ''));
+      col.style.setProperty('--zone', day.pre ? 'var(--panel2)' : C.zoneColor(day));
+      col.appendChild(wrMk('span', 'wr-cw-dow', d3.utcFormat('%a')(d3.utcParse('%Y-%m-%d')(day.day))));
+      col.appendChild(wrMk('span', 'wr-cw-n', String(Number(day.day.slice(8)))));
+      col.appendChild(wrMk('span', 'wr-cw-sess', day.pre ? 'No plan' : day.test ? 'Test' : C.labels[day.sport] + ' ' + day.minutes + 'm'));
+      people.forEach((p, i) => col.appendChild(wrCalPerson(day, p, i, acts, today)));
+      if (!day.pre) {
+        col.type = 'button';
+        col.setAttribute('aria-label', C.date(day.day) + ', ' + day.session + ', ' + day.length);
+        col.addEventListener('click', () => wrCalOpen(day.day));
+      }
+      grid.appendChild(col);
+    });
+    el.appendChild(grid);
   });
-  el.appendChild(grid);
 });
 
 // The tapped day's goal, each person's target and result.
