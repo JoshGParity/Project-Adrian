@@ -905,7 +905,7 @@ dash.draw('acts', (el) => {
 // Calendar: the plan by day, against what each person did.
 window.wrCal = {
   sports: {run: /run|jog/i, swim: /swim/i, bike: /cycl|bik|ride|spin/i, mobility: /yoga|mobility|stretch|pilates|breath/i},
-  labels: {run: 'Run', swim: 'Swim', bike: 'Bike', mobility: 'Stretch'},
+  labels: {run: 'Run', swim: 'Swim', bike: 'Bike', mobility: 'STRETCH'},
   // Goal zone color, same as the Details tab.
   zoneColor: (day) => (day.z2_percent != null ? WR_ZONES[2][2] : day.zone ? WR_ZONES[5][2] : 'var(--line)'),
   today: () => d3.timeFormat('%Y-%m-%d')(new Date()),
@@ -1095,7 +1095,7 @@ dash.draw('cal', (el) => {
       col.style.setProperty('--zone', day.pre ? 'var(--panel2)' : C.zoneColor(day));
       col.appendChild(wrMk('span', 'wr-cw-dow', d3.utcFormat('%a')(d3.utcParse('%Y-%m-%d')(day.day))));
       col.appendChild(wrMk('span', 'wr-cw-n', String(Number(day.day.slice(8)))));
-      col.appendChild(wrMk('span', 'wr-cw-sess', day.pre ? 'No plan' : day.test ? 'Test' : C.labels[day.sport] + ' ' + day.minutes + 'm'));
+      col.appendChild(wrMk('span', 'wr-cw-sess', day.pre ? 'No plan' : day.test ? 'Test' : C.labels[day.sport] + ' ' + day.minutes + (day.sport === 'mobility' ? '' : 'm')));
       people.forEach((p, i) => col.appendChild(wrCalPerson(day, p, i, acts)));
       if (!day.pre) {
         col.type = 'button';
