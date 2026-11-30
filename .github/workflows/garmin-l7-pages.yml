@@ -3,6 +3,8 @@ name: Garmin L7 page to GitHub Pages
 # Supabase cron garmin_l7_pages starts this at 4:33 AM Chicago.
 on:
   workflow_dispatch:
+  # garmin-refresh.yml calls this after its pull.
+  workflow_call:
 
 permissions:
   contents: read

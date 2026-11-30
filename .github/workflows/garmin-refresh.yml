@@ -1,0 +1,28 @@
+name: Garmin refresh from the report
+
+# The report's refresh button starts this through the Supabase function garmin-refresh.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: garmin-refresh
+  cancel-in-progress: false
+
+jobs:
+  # Pull the last 3 days for both people.
+  pull:
+    uses: ./.github/workflows/garmin-user-day.yml
+    secrets: inherit
+
+  # Rebuild the report once the pull lands.
+  pages:
+    needs: pull
+    uses: ./.github/workflows/garmin-l7-pages.yml
+    secrets: inherit
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
