@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>L7 Days Fitness Check In</title>
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&display=swap">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -257,8 +260,9 @@ button.wr-cw-day:active { translate: 3px 3px; box-shadow: 0 0 0 2px var(--k); }
 .wr-cw-head { display: block; image-rendering: pixelated; }
 .wr-cw-tag { align-self: stretch; text-align: center; color: var(--k); }
 .wr-cw-tag.p1 { background: var(--p1); color: #fff; } .wr-cw-tag.p2 { background: var(--p2); }
-.wr-cw-pace { white-space: nowrap; margin-top: 2px; padding: 2px 6px; background: var(--sky); color: var(--k); }
-.wr-cw-p.is-empty .wr-cw-pace { background: none; color: var(--muted); }
+.wr-cw-pace { white-space: nowrap; margin-top: 6px; padding: 4px 8px; background: var(--sky); color: var(--k); font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 13px; font-weight: 600; line-height: 1.2; letter-spacing: .02em; -webkit-font-smoothing: antialiased; }
+.wr-cw-pace small { font-size: 10px; font-weight: 400; margin-left: 3px; letter-spacing: .04em; }
+.wr-cw-p.is-empty .wr-cw-pace { background: none; color: var(--muted); font-weight: 400; }
 .wr-hud { right: 64px; }
 .wr-rf-btn { position: absolute; top: 14px; right: 12px; z-index: 4; width: 40px; height: 40px; display: grid; place-items: center; cursor: pointer; border: 2px solid var(--line); background: var(--panel); color: #fff; box-shadow: 0 0 0 2px var(--k), 3px 3px 0 2px var(--k); padding: 0; }
 .wr-rf-btn svg { width: 20px; height: 20px; shape-rendering: crispEdges; }
@@ -988,14 +992,23 @@ function wrCalPick(day, name, acts) {
   return fits[0] || null;
 }
 
+// Pace as [number, unit], for example ['12:02', '/mi'].
 function wrCalPace(a) {
   const sport = wrSportOf(a.activity_type || '');
   const mins = a.duration_minutes || 0;
   const clock = (m) => Math.floor(m) + ':' + String(Math.round((m % 1) * 60) % 60).padStart(2, '0');
-  if (!mins || !a.distance_mi) return Math.round(mins) + ' min';
-  if (sport === 'swim') return clock(mins / (a.distance_km * 1093.613 / 100)) + '/100y';
-  if (sport === 'bike') return (a.distance_mi / (mins / 60)).toFixed(1) + 'mph';
-  return clock(mins / a.distance_mi) + '/mi';
+  if (!mins || !a.distance_mi) return [String(Math.round(mins)), 'min'];
+  if (sport === 'swim') return [clock(mins / (a.distance_km * 1093.613 / 100)), '/100y'];
+  if (sport === 'bike') return [(a.distance_mi / (mins / 60)).toFixed(1), 'mph'];
+  return [clock(mins / a.distance_mi), '/mi'];
+}
+
+// Pace chip with the unit set smaller beside the number.
+function wrCalPaceChip(a) {
+  const [num, unit] = wrCalPace(a);
+  const chip = wrMk('span', 'wr-cw-pace', num);
+  chip.appendChild(wrMk('small', null, unit));
+  return chip;
 }
 
 // One person's head, pace and zone share for one day.
@@ -1024,7 +1037,7 @@ function wrCalPerson(day, name, index, acts) {
     img.alt = name + ', ' + {sweat: 'sweating', cool: 'cool down', chill: 'chill'}[mood];
     art.appendChild(img);
   }
-  row.append(wrMk('span', 'wr-cw-tag p' + (index % 2 + 1), short), wrMk('span', 'wr-cw-pace', wrCalPace(a)));
+  row.append(wrMk('span', 'wr-cw-tag p' + (index % 2 + 1), short), wrCalPaceChip(a));
   return row;
 }
 
