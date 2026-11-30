@@ -1070,11 +1070,11 @@ dash.draw('cal', (el) => {
   // One whole week per page.
   const pages = [];
   for (let i = 0; i < days.length; i += 7) pages.push(days.slice(i, i + 7));
-  if (C.page == null) {
-    const found = pages.findIndex((p) => p.some((d) => d.day === today));
-    C.page = found >= 0 ? found : 0;
-  }
-  const page = pages[C.page];
+  // Remember the week by its Monday, since the weeks shift once the data loads.
+  let at = pages.findIndex((p) => p[0].day === C.week);
+  if (at < 0) at = pages.findIndex((p) => p.some((d) => d.day === today));
+  if (at < 0) at = 0;
+  const page = pages[at];
 
   const nav = wrMk('div', 'wr-cw-nav');
   const back = wrMk('button', 'wr-cw-arrow', '‹');
@@ -1083,10 +1083,10 @@ dash.draw('cal', (el) => {
   next.type = 'button';
   back.setAttribute('aria-label', 'Earlier week');
   next.setAttribute('aria-label', 'Later week');
-  back.disabled = C.page === 0;
-  next.disabled = C.page === pages.length - 1;
-  back.addEventListener('click', () => { C.page -= 1; dash.draw('cal'); });
-  next.addEventListener('click', () => { C.page += 1; dash.draw('cal'); });
+  back.disabled = at === 0;
+  next.disabled = at === pages.length - 1;
+  back.addEventListener('click', () => { C.week = pages[at - 1][0].day; dash.draw('cal'); });
+  next.addEventListener('click', () => { C.week = pages[at + 1][0].day; dash.draw('cal'); });
   nav.append(back, wrMk('span', null, C.date(page[0].day) + ' – ' + C.date(page[page.length - 1].day)), next);
   el.appendChild(nav);
 
