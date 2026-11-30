@@ -247,20 +247,21 @@ window.dash = (function () {
 .wr-cw-arrow { font: inherit; font-size: 15px; width: 44px; min-height: 36px; cursor: pointer; border: 2px solid var(--line); background: var(--panel); color: #fff; box-shadow: 0 0 0 2px var(--k), 3px 3px 0 2px var(--k); }
 .wr-cw-arrow:disabled { opacity: .35; cursor: default; }
 .wr-cw-days { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding: 4px; }
-.wr-cw-day { font: inherit; font-size: 10px; color: #fff; text-align: center; min-width: 0; padding: 3px 2px 5px; background: var(--panel); border: 2px solid var(--line); border-top: 5px solid var(--zone); box-shadow: 0 0 0 2px var(--k), 3px 3px 0 2px var(--k); display: flex; flex-direction: column; align-items: center; gap: 2px; font-variant-numeric: tabular-nums; }
+.wr-cw-day { font: inherit; font-size: 10px; color: #fff; text-align: center; min-width: 0; padding: 2px 2px 3px; background: var(--panel); border: 2px solid var(--line); border-top: 5px solid var(--zone); box-shadow: 0 0 0 2px var(--k), 3px 3px 0 2px var(--k); display: flex; flex-direction: column; align-items: center; gap: 2px; font-variant-numeric: tabular-nums; }
 button.wr-cw-day { cursor: pointer; }
 button.wr-cw-day:active { translate: 3px 3px; box-shadow: 0 0 0 2px var(--k); }
 .wr-cw-day.is-today { outline: 3px solid var(--gold); outline-offset: 2px; }
+.wr-cw-hd { display: flex; align-items: baseline; justify-content: center; gap: 4px; line-height: 1.1; }
 .wr-cw-dow { color: var(--muted); }
-.wr-cw-n { font-size: 14px; line-height: 1.1; color: var(--gold); }
-.wr-cw-sess { align-self: stretch; margin: 2px 3px 0; padding: 3px 2px; font-size: 12px; line-height: 1.2; color: var(--k); background: var(--zone); box-shadow: 0 0 0 2px var(--k); }
+.wr-cw-n { font-size: 13px; line-height: 1.1; color: var(--gold); }
+.wr-cw-sess { align-self: stretch; margin: 1px 3px 0; padding: 2px; font-size: 11px; line-height: 1.2; color: var(--k); background: var(--zone); box-shadow: 0 0 0 2px var(--k); }
 .wr-cw-day.is-pre .wr-cw-sess { font-size: 10px; color: var(--muted); background: none; box-shadow: none; }
-.wr-cw-p { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 1px; padding-top: 3px; border-top: 2px solid var(--panel2); }
-.wr-cw-art { height: 42px; display: flex; align-items: flex-end; justify-content: center; }
+.wr-cw-p { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 1px; padding-top: 2px; border-top: 2px solid var(--panel2); }
+.wr-cw-art { height: 26px; display: flex; align-items: flex-end; justify-content: center; }
 .wr-cw-head { display: block; image-rendering: pixelated; }
-.wr-cw-tag { align-self: stretch; text-align: center; color: var(--k); }
+.wr-cw-tag { align-self: stretch; text-align: center; color: var(--k); font-size: 9px; line-height: 1.2; }
 .wr-cw-tag.p1 { background: var(--p1); color: #fff; } .wr-cw-tag.p2 { background: var(--p2); }
-.wr-cw-pace { white-space: nowrap; margin-top: 3px; padding: 2px 6px; background: var(--sky); color: var(--k); font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 13px; font-weight: 600; line-height: 1.2; letter-spacing: .02em; -webkit-font-smoothing: antialiased; }
+.wr-cw-pace { white-space: nowrap; margin-top: 2px; padding: 1px 5px; background: var(--sky); color: var(--k); font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 12px; font-weight: 600; line-height: 1.2; letter-spacing: .02em; -webkit-font-smoothing: antialiased; }
 .wr-cw-pace small { font-size: 10px; font-weight: 400; margin-left: 3px; letter-spacing: .04em; }
 .wr-cw-p.is-empty .wr-cw-pace { background: none; color: var(--muted); font-weight: 400; }
 .wr-hud { right: 64px; }
@@ -905,7 +906,7 @@ dash.draw('acts', (el) => {
 // Calendar: the plan by day, against what each person did.
 window.wrCal = {
   sports: {run: /run|jog/i, swim: /swim/i, bike: /cycl|bik|ride|spin/i, mobility: /yoga|mobility|stretch|pilates|breath/i},
-  labels: {run: 'Run', swim: 'Swim', bike: 'Bike', mobility: 'STRETCH'},
+  labels: {run: 'Run', swim: 'Swim', bike: 'Bike', mobility: 'Rest'},
   // Goal zone color, same as the Details tab.
   zoneColor: (day) => (day.z2_percent != null ? WR_ZONES[2][2] : day.zone ? WR_ZONES[5][2] : 'var(--line)'),
   today: () => d3.timeFormat('%Y-%m-%d')(new Date()),
@@ -949,6 +950,8 @@ dash.draw('cal-range', (el) => {
 
 // Each person's head by how hard the day's workout was.
 const WR_HEADS = {"Josh": {"chill": {"src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABkAAAAaCAYAAABCfffNAAABvElEQVR42mNgIBFICSn8J1UPI6kGpP1jYJjFhFv+2bsHjDgtkRJS+H9OSQSvBeIeFgRdLT1tC4ZFjDAL5nFxMBhI8BA05MKLLzjVwRyBbhETqeFrIMHDcOHFF5L0MJHiC0Lg5Y4TDAwMDAxPs3xQ4peJHMNI9Q0TA5UBNt+wkGsYzDcGEjwM4qdPIywxNaW9T6geXOhxc/T0baxBxkIt18IsQI8blDghNe0jg52ymojMiqvsgqWCtH/UjQsLHg6GpG8/UMsubAofbathYGBgYJDzaiHLomfvHjCixMmqPgc4+8a1exiGPzWbAWFsd2c46fmRYYMEPwMDAwPDiQiIMIfFTYZLSh4YBSTWiIdZAPPJk0sXGGT0DBgYGiBiJz0/kuQbFnwWIIMnly4wWJ3CEWSbUINXzqvlP7JvWIixQEbPAGqAAYr4nwN3GFgcVOCOWDVhC8OTSxcI14xNKXIMDAwMDAlBcUQHR18SxIcTXmCvHSkuVp5cusAQVuDDEFbgg7P6ZUJPbnVzHpFkAQxYVWzBagFGcCEHGyx/UGoBzuB69u4BI77MR4oFOH2CqxSAJk+CTSCKLCG2nYUOAF2KxJt7BuSRAAAAAElFTkSuQmCC", "w": 25, "h": 26}, "sweat": {"src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACYAAAAbCAYAAAAQ2f3dAAACOklEQVR42s2XPUvkQBjH/xPyCSJYxGNJjisOkcNCOLhCrg5bbWEZljsLG8FCDg8WC1k4K7G40kLCVRZWkvoq8cBiCSIWhxuWNYhw+QQHc40TZpOZSSY7Bz4QMnmb58f/eZkJYNBcx6N4aeY6Ht27otQUnGUKKozHAIAwHhtRzjIVmm/vX2hoXMej7DDhn9SFBgCiwEeWp+R/CSCa22obGqYMr5CuWkwAre9UoXEdj558Waf8uTyuc8ZShR3l90kb6Q82O3i7/Bp3t/fFGcDMGAD2TybFuBwu1/How58xvv4SpwtpCwWgAGNjBsdf85AiOBm4NQ+UyMqAzA42O5VcyvKUsKNRVarARCHTMZFytQ1WlrA8lEotk2a1Ld1yqHSfNwJrstbxjq5vnmZUu755qkz84+xqrt2JzTdUVroqFe5u77G2sggA6PdCnJ5HWFtZRL8XFu+dnkf4vr9b+b4TDKX5xcSJAp9meUpsVh1LC760dEVwzBGzfg/cOJx5PokHWruTKPCp1aR0Re2AObw87Eod1wGplkBbJwdk1ThNRnj1brX2+0k8QCcYVhZtUcTseaFkQH9//ob98Q0m8QDTZISz4wts7HSl85dhWzVYPtHr7OjTEMePcoBGfcx0k5wmI2zsdHF52NWCqvQxFVyWp4TfLahsgM+YJqPi+sPehRJK5NfS+ZHQgdOBEvm1dH8ksjwlfP8ShW8r2daCEolC6vZFTeV/bgXKShPNIdss2qYSXaWiypYWfOH9f8GUe9pGyY9uAAAAAElFTkSuQmCC", "w": 38, "h": 27}, "cool": {"src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABkAAAAaCAYAAABCfffNAAABO0lEQVR42mNgIBFICSn8J1UPC6kG8HnNYGDYloFT3bN3DxjRxRiRLdBrOoHXAhsTAYKunualgWERI7EWEANgjkC3iImBDoCJWr5gYGBgOHLmAwMDAwND1rYbKPFLH59Q20BsvmGhhsENEeII9oqXtPcJzYNrz52fWIOMhdoWoMcN9eIESzyglF3P3j1gZKiz+A8vl6gIFCwMMMsubAqztt2AFxXkgGfvHjCyYDMQOUyRDYeVDA0R4ihBhFxwYisgWfBlKFwWE4oDvPUJugXo4FKdBXZxtNCY5qXxH9k3LMRagO4rbGDJlANYxRnRa0ZYuBNTQaEb/mlbBtbakSr5JCbHARLp27BXv0zoyQ1XuJNT7WINLuRgIxT+xFqAs4B89u4BI7GZj5AFOH2CqxSAJk+CTSCKLCG2nYUOAGe/nfKYEdI8AAAAAElFTkSuQmCC", "w": 25, "h": 26}}, "Sydney": {"chill": {"src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABsAAAAlCAYAAACzpJKIAAAC1UlEQVR42q2XP2gaURzHv2eP0CUItoRiRYxLRKQ4SJFYWtxEQoYORwkOpWTI4BAyZYgdUudSioNDWkoRKS4pRwndmqVwLRkkiAgpKhI1BhRuM1Cwg33nnffe+XL6W8Tz3X3u+/3+fH8AG+V2+UZ27hPsPLzdb+DhvVXDmM6gKcwFI5B2v6Fdi2dUAMCPN07DWAK3gjqsQO1+QwPFMyo+/IQJqlfb7jcsLXZYgaar8N0ImAYSKAvo4AXR6rJSoV5nAR2LBhG1NKBwG1A8oxogF8cxS0uLaSASDGtNI1q9HSnSeePPGPNlUgmnKVeTjXpV8YyKVMI5sxFov9NAZ9WyZqeD9yZWdXsqimlznrRMHTxZ0W7s9lR0eyrXWKJOnM5GbxkLQquJuhDzpUUeNRfHMSpkK0eDWcyNs2xkKdnKmbuPBaw3ryAlE2xlLIjV9EWDWNrIA2HbHqJCTDC7EH2+LIgBZgdUTANPdyZN9Gn/Pt9K7Xb5RmfV8q2Bs5SQkpIJdAZNQbRjGy+E+3+2SAh1iWFZOQ+EWDhT2bxKLHdXRN2iIHpVBmVul290uO1FJBjG4bYXr49atiGtkwN4k1nTtk4koM3oXQSCfgAtBIJ+bEavkZKiKJQUpKQoooEnAABvMov24zwA4BeiAICvD8aLrfIC/8esWm/lIqEV1Kp1AECtWte+669fnpfnslWzMRD0o1BSxotdxaiqUFLw8rlu9/t7h/402WTliJoZUSErLZOqSGgFAOB5FEbrJGxi/D39g/efv2Dv48FkvqS4IOgzIypkZQjynWTFU29fZQEA767ohw0tM1kZatlMZ8g185+XIe1uQNrdYB4w7pCWX166QV7uY80jYs0jIi/3sbx0g+SzdS4QqfX9b8yTjEiaY1zXkJUh9GpzCwJRM6tV61o3SnunWmfNCzJ04zSI5NUZNAVvMjuizRC2Tp5WB7jOoCnwnKF5YP8A8jO0CKXaNdsAAAAASUVORK5CYII=", "w": 24, "h": 33}, "sweat": {"src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACoAAAAhCAYAAACvBDmYAAACsElEQVR42tVXMWjbQBR9d3jI7EIHNxhbkxAlZChUFA+ZTcngwXQwwgWPnUopKYQMJtClZMrYKWTyaIrnDhlU8BCCMZpsY4IHD569qUv/9XyW5DtFKu4HYd3nJD+9/+79OyCnKBUrIfY9SsVKeOaHYZZgeR4gvcEUAOANppkxy/Mo5dfX/0kpS8VKSFdWGJhJKQHgpl7FYjVjeZCR9F6+D6UkMpIqwEz1mTWbuhXTYnSxmjG68mBUp2IMexA6FWN5/FEeUmFZAOxdnSAYT2A7Fpoff26NswDNngKSAA1HS7SargAXl7v4Pk8NlqfpQDJI27EEoOFoKea0mq64v+35sB0L3U45dUvlpn6mMgkgFnBUvnd1kgosT7OZMAEWldcFK8/hJn5GbFI548q8K5+mWzETPysVK2G3U4btWIIpddGY5OMWV1S3KqgdaNeXqqv6KXlgntitvvz6Oy6ksSPbsTYA0D3l5XITOFUG8jiqZb94Vt2ortEOP2mBENg4jUZFkl2p+4uCCVBiixgJxhO0Gx5cuwY/uAMAXF98AgCRIy0Cc3iDKd7ivXifSQPgJkZPxt331wCA4WgJP7jDh+43AEC74W3Md+0a2g0P88H5Vs61a+Y+qmP0APDq5XME44koPY3l/OPDfezzN/Vq+sOdidHbjiU0SotI/qVIAivHfHCu3aW4yVGD2JPZlX8B4PDoGIdHx1vPTj6/25BA0gdFgWe6G9dSsRKeugdoNV3c9nz0/TVobKq3cv0y1rupwuqRhJscNfr+WmhR1axOPD7cb7AYBzJKhlzX7LudMk7dgz9WA3Eva3MXSJ0uGCfDgqmHAkthT8TytQHIN2c/YkFGdSTjHb6sUbl301FDXSimIHeFUWdSQZI+F6sZK9cvQ9V65EXzz85MSX6nnjyT5qUF+hsunVAXeM7oOQAAAABJRU5ErkJggg==", "w": 38, "h": 30}, "cool": {"src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABsAAAAlCAYAAACzpJKIAAAB5klEQVR42rWXr47CQBDGZ5s+AMGQoMCQqioEAoGuRCF4gAvhGQjhGUifAHEKWYVAIBCoKkJIqGpypiHnUD1xN73tstPd7sKY0rLdX7+Zb/8BGES72clN3mMmnW8vNxj3uqU2aZYwKxhCtpdb8Wz5+fV7nbRKbRFeBWVVIBEy7DfgcLr/PxOACKWAjg4IgwfxKsUUUzV1dEF1ggI6rwahWhmQ1QGJaeNrJkvpctIq1dCt06nMEHyIBpKmkVeFrlMZQfa/DMSn09F9qRKmUFwoe4UpdN3pil+oSpmNOtemI/7DdGDMNI260xcAwO76gDDw9JRRoTLS7vqon8a6IULeAqMglbO+iWnEiYBcz0xNolKCEQYepFnC3Heky2qc2UJqLTE2EEyhUpmtksoND6p7FYRXVVLWbnZyf3WEca8L/uoI8WJgDJlF5ydQAUPQsN+AGMfM3/3hdC+NoTDwwF8dyZUa2ygHNc511NU2XGr/wKsSYVSK4+dU5tKaiR1SqmbRWQrarPcwnY/0piufq1G8GADe14nNeg8AAN/Rh3Tf7/CpodTpxnQ+KtTJ9vsOquLtbmN9meVL24JZdC5UiBCqRnVBZM3QjThedIAqEGl9/neaJSwMvFw2QxidPKvOyGmWMJ0ztA7sB1C1UKVSLTBjAAAAAElFTkSuQmCC", "w": 24, "h": 33}}};
+// Heads drawn smaller to keep the day cells short on a phone.
+const WR_HEAD_SCALE = 0.75;
 const WR_HOT_SHARE = 0.25;
 const WR_COOL_SHARE = 0.01;
 window.wrCal.page = null;
@@ -1032,8 +1035,8 @@ function wrCalPerson(day, name, index, acts) {
   if (look) {
     const img = wrMk('img', 'wr-cw-head');
     img.src = look.src;
-    img.width = look.w;
-    img.height = look.h;
+    img.width = Math.round(look.w * WR_HEAD_SCALE);
+    img.height = Math.round(look.h * WR_HEAD_SCALE);
     img.alt = name + ', ' + {sweat: 'sweating', cool: 'cool down', chill: 'chill'}[mood];
     art.appendChild(img);
   }
@@ -1093,8 +1096,10 @@ dash.draw('cal', (el) => {
     half.forEach((day) => {
       const col = wrMk(day.pre ? 'div' : 'button', 'wr-cw-day' + (day.pre ? ' is-pre' : '') + (day.day === today ? ' is-today' : ''));
       col.style.setProperty('--zone', day.pre ? 'var(--panel2)' : C.zoneColor(day));
-      col.appendChild(wrMk('span', 'wr-cw-dow', d3.utcFormat('%a')(d3.utcParse('%Y-%m-%d')(day.day))));
-      col.appendChild(wrMk('span', 'wr-cw-n', String(Number(day.day.slice(8)))));
+      // Weekday and date share one line.
+      const hd = wrMk('div', 'wr-cw-hd');
+      hd.append(wrMk('span', 'wr-cw-dow', d3.utcFormat('%a')(d3.utcParse('%Y-%m-%d')(day.day))), wrMk('span', 'wr-cw-n', String(Number(day.day.slice(8)))));
+      col.appendChild(hd);
       col.appendChild(wrMk('span', 'wr-cw-sess', day.pre ? 'No plan' : day.test ? 'Test' : C.labels[day.sport] + ' ' + day.minutes + 'm'));
       people.forEach((p, i) => col.appendChild(wrCalPerson(day, p, i, acts)));
       if (!day.pre) {
