@@ -276,18 +276,18 @@ window.dash = (function () {
       <i class="wr-sp p2 walk wr-sp-a"></i><i class="wr-sp p1 walk wr-sp-b"></i>
     </div>
     <div class="wr-hud">
-      <h1 class="wr-title" id="wr-title">L7 Days Fitness Check In</h1>
-      <p class="wr-dates" id="wr-perf-dates" data-draw="t-range" data-source="week" data-field="range_label" data-row="0">—</p>
-      <p class="wr-dates" id="wr-cal-dates" data-draw="cal-range" data-source="plan" hidden>—</p>
+      <h1 class="wr-title" id="wr-title">Training Calendar</h1>
+      <p class="wr-dates" id="wr-perf-dates" data-draw="t-range" data-source="week" data-field="range_label" data-row="0" hidden>—</p>
+      <p class="wr-dates" id="wr-cal-dates" data-draw="cal-range" data-source="plan">—</p>
     </div>
   </header>
 
   <div class="wr-seg wr-tabs" role="group" aria-label="Page">
-    <button type="button" data-tab="perf" aria-pressed="true">Performance</button>
-    <button type="button" data-tab="cal" aria-pressed="false">Calendar</button>
+    <button type="button" data-tab="cal" aria-pressed="true">Calendar</button>
+    <button type="button" data-tab="perf" aria-pressed="false">Details</button>
   </div>
 
-  <div class="wr-view" id="wr-perf">
+  <div class="wr-view" id="wr-perf" hidden>
 
   <div class="wr-tiles" id="wr-tiles">
     <div class="wr-tile" id="tile-sleep">
@@ -367,7 +367,7 @@ window.dash = (function () {
   </section>
   </div>
 
-  <div class="wr-view" id="wr-cal" hidden>
+  <div class="wr-view" id="wr-cal">
     <div id="wr-cal-weeks" data-draw="cal" data-source="plan">—</div>
   </div>
 
@@ -875,7 +875,7 @@ dash.draw('acts', (el) => {
 window.wrCal = {
   sports: {run: /run|jog/i, swim: /swim/i, bike: /cycl|bik|ride|spin/i, mobility: /yoga|mobility|stretch|pilates|breath/i},
   labels: {run: 'Run', swim: 'Swim', bike: 'Bike', mobility: 'Rest'},
-  // Goal zone color, same as the Performance page.
+  // Goal zone color, same as the Details tab.
   zoneColor: (day) => (day.z2_percent != null ? WR_ZONES[2][2] : day.zone ? WR_ZONES[5][2] : 'var(--line)'),
   today: () => d3.timeFormat('%Y-%m-%d')(new Date()),
   date: (s) => d3.utcFormat('%a %b %-d')(d3.utcParse('%Y-%m-%d')(s)),
@@ -1017,7 +1017,7 @@ document.getElementById('wr-pop-close').addEventListener('click', () => document
 document.getElementById('wr-pop').addEventListener('click', (e) => { if (e.target.id === 'wr-pop') e.target.close(); });
 document.getElementById('wr-pop').addEventListener('close', () => { window.wrCal.open = null; });
 
-// Tabs: Performance is the week behind, Calendar the plan.
+// Tabs: Calendar is the plan, Details the week behind.
 function wrShowTab(tab) {
   window.wr.tab = tab;
   document.querySelectorAll('.wr [data-tab]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tab === tab)));
@@ -1026,11 +1026,11 @@ function wrShowTab(tab) {
   document.getElementById('wr-perf-dates').hidden = tab !== 'perf';
   document.getElementById('wr-cal-dates').hidden = tab !== 'cal';
   document.getElementById('wr-title').textContent = tab === 'cal' ? 'Training Calendar' : 'L7 Days Fitness Check In';
-  history.replaceState(null, '', tab === 'cal' ? '#calendar' : location.pathname + location.search);
+  history.replaceState(null, '', tab === 'perf' ? '#details' : location.pathname + location.search);
   if (tab === 'perf') { dash.draw('chart'); dash.draw('acts'); }
 }
 document.querySelectorAll('.wr [data-tab]').forEach((b) => b.addEventListener('click', () => wrShowTab(b.dataset.tab)));
-if (location.hash === '#calendar') wrShowTab('cal');
+wrShowTab(location.hash === '#details' ? 'perf' : 'cal');
 </script>
 <script>
 dash.load();
