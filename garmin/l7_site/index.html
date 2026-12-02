@@ -260,17 +260,15 @@ button.wr-cw-day:active { translate: 3px 3px; box-shadow: 0 0 0 2px var(--k); }
 .wr-cw-head { display: block; image-rendering: pixelated; }
 .wr-cw-tag { align-self: stretch; text-align: center; color: var(--k); font-size: 9px; line-height: 1.2; }
 .wr-cw-tag.p1 { background: var(--p1); color: #fff; } .wr-cw-tag.p2 { background: var(--p2); }
-.wr-cw-pace { white-space: nowrap; margin-top: 2px; padding: 1px 5px; background: var(--sky); color: var(--k); font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 12px; font-weight: 600; line-height: 1.2; letter-spacing: .02em; -webkit-font-smoothing: antialiased; }
-.wr-cw-pace small { font-size: 10px; font-weight: 400; margin-left: 3px; letter-spacing: .04em; }
-.wr-cw-p.is-empty .wr-cw-pace { background: none; color: var(--muted); font-weight: 400; }
-.wr-cw-time { white-space: nowrap; margin-top: 2px; padding: 1px 5px; background: #fff; color: var(--k); font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 12px; font-weight: 600; line-height: 1.2; -webkit-font-smoothing: antialiased; }
-.wr-cw-time small { font-size: 10px; font-weight: 400; margin-left: 1px; }
+.wr-cw-line { display: inline-flex; max-width: 100%; margin-top: 2px; white-space: nowrap; box-shadow: 0 0 0 1px var(--k); font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 12px; font-weight: 600; line-height: 1.3; letter-spacing: -.02em; -webkit-font-smoothing: antialiased; }
+.wr-cw-time, .wr-cw-pace { padding: 0 3px; color: var(--k); }
+.wr-cw-time { background: #fff; }
 .wr-cw-time.is-hit { background: #58c858; }
-.wr-cw-pace, .wr-cw-time { max-width: 100%; box-sizing: border-box; }
-.wr-cw-pace small, .wr-cw-time small { display: inline-block; }
+.wr-cw-pace { background: var(--sky); }
+.wr-cw-p.is-empty > .wr-cw-pace { padding: 0; background: none; color: var(--muted); font-weight: 400; margin-top: 2px; font-family: 'IBM Plex Mono', ui-monospace, monospace; }
 @media (max-width: 420px) {
-  .wr-cw-pace, .wr-cw-time { font-size: 11px; padding: 1px 3px; letter-spacing: 0; white-space: normal; }
-  .wr-cw-pace small, .wr-cw-time small { font-size: 9px; margin-left: 1px; letter-spacing: 0; }
+  .wr-cw-line { font-size: 10px; letter-spacing: -.03em; }
+  .wr-cw-time, .wr-cw-pace { padding: 0 2px; }
 }
 .wr-cw-more { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 1px; margin-top: 3px; padding-top: 3px; border-top: 2px dashed var(--panel2); }
 .wr-hud { right: 64px; }
@@ -1006,21 +1004,23 @@ function wrCalPace(a) {
   return [clock(mins / a.distance_mi), '/mi'];
 }
 
-// A chip with the unit set smaller beside the number.
-function wrCalChip(cls, num, unit) {
-  const chip = wrMk('span', cls, num);
-  chip.appendChild(wrMk('small', null, unit));
-  return chip;
-}
-
-// Time and pace for one activity; green once the goal's target is met.
+// Time and pace on one line, like '39m 3:24'; time goes green once the goal's target is met.
 function wrCalNumbers(box, a, targetMinutes) {
   const mins = Math.round(a.duration_minutes || 0);
-  const time = wrCalChip('wr-cw-time', String(mins), 'm');
-  if (targetMinutes && mins >= targetMinutes) time.classList.add('is-hit');
-  box.appendChild(time);
   const pace = wrCalPace(a);
-  if (pace) box.appendChild(wrCalChip('wr-cw-pace', pace[0], pace[1]));
+  const line = wrMk('span', 'wr-cw-line');
+  const time = wrMk('span', 'wr-cw-time', mins + 'm');
+  if (targetMinutes && mins >= targetMinutes) time.classList.add('is-hit');
+  line.appendChild(time);
+  // The unit is left off to fit a phone; the label keeps it.
+  let label = mins + ' min';
+  if (pace) {
+    line.appendChild(wrMk('span', 'wr-cw-pace', pace[0]));
+    label += ' at ' + pace[0] + ' ' + pace[1];
+  }
+  line.setAttribute('aria-label', label);
+  line.title = label;
+  box.appendChild(line);
 }
 
 // Every other run, bike or swim that day, in start order.
