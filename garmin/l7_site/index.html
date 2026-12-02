@@ -267,9 +267,12 @@ button.wr-cw-day:active { translate: 3px 3px; box-shadow: 0 0 0 2px var(--k); }
 .wr-cw-pace { background: var(--sky); }
 .wr-cw-p.is-empty > .wr-cw-pace { padding: 0; background: none; color: var(--muted); font-weight: 400; margin-top: 2px; font-family: 'IBM Plex Mono', ui-monospace, monospace; }
 @media (max-width: 420px) {
-  .wr-cw-line { font-size: 10px; letter-spacing: -.03em; }
+  .wr-cw-days { gap: 6px; padding: 4px 2px; }
+  .wr-cw-day { padding: 2px 1px 3px; }
+  .wr-cw-line { font-size: 11px; letter-spacing: -.03em; }
   .wr-cw-time, .wr-cw-pace { padding: 0 2px; }
 }
+@media (max-width: 350px) { .wr-cw-line { font-size: 9px; } }
 .wr-cw-more { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 1px; margin-top: 3px; padding-top: 3px; border-top: 2px dashed var(--panel2); }
 .wr-hud { right: 64px; }
 .wr-rf-btn { position: absolute; top: 14px; right: 12px; z-index: 4; width: 40px; height: 40px; display: grid; place-items: center; cursor: pointer; border: 2px solid var(--line); background: var(--panel); color: #fff; box-shadow: 0 0 0 2px var(--k), 3px 3px 0 2px var(--k); padding: 0; }
