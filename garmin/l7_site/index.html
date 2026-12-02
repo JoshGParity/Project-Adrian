@@ -1019,13 +1019,12 @@ function wrCalPace(a) {
   return [clock(mins / a.distance_mi), '/mi'];
 }
 
-// Time and pace on one line, like '39m 3:24/100y'; time goes green once the goal's target is met.
+// Time and pace on one line, like '39 3:24/100y'; time goes green once the goal's target is met.
 function wrCalNumbers(box, a, targetMinutes) {
   const mins = Math.round(a.duration_minutes || 0);
   const pace = wrCalPace(a);
   const line = wrMk('span', 'wr-cw-line');
   const time = wrMk('span', 'wr-cw-time', String(mins));
-  time.appendChild(wrMk('small', null, 'm'));
   if (targetMinutes && mins >= targetMinutes) time.classList.add('is-hit');
   line.appendChild(time);
   // Units sit in small type so the line fits a phone.
