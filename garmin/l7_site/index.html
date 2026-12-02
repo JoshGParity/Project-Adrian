@@ -88,9 +88,12 @@ window.dash = (function () {
 
 /* hero */
 .wr-top { margin: 0 -10px; }
-.wr-world-hero { height: 196px; border-bottom: 3px solid var(--k); }
-.wr-world-hero .wr-l-clouds { top: 74px; }
-.wr-sp-a { left: 34%; } .wr-sp-b { left: 52%; }
+.wr-world-hero { height: 112px; border-bottom: 3px solid var(--k); }
+.wr-world-hero .wr-l-clouds { top: 30px; }
+.wr-world-hero .wr-l-far, .wr-world-hero .wr-l-near { bottom: 22px; }
+.wr-world-hero .wr-l-ground { height: 32px; }
+.wr-world-hero .wr-sp { bottom: 24px; scale: .62; transform-origin: 50% 100%; }
+.wr-sp-a { left: auto; right: 132px; } .wr-sp-b { left: auto; right: 74px; }
 .wr-hud { position: absolute; left: 12px; right: 12px; top: 14px; z-index: 3; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .wr-title { margin: 0; font-size: 15px; line-height: 1.4; color: #fff; text-shadow: 2px 0 0 var(--k), -2px 0 0 var(--k), 0 2px 0 var(--k), 0 -2px 0 var(--k), 2px 2px 0 var(--k), -2px 2px 0 var(--k), 2px -2px 0 var(--k), -2px -2px 0 var(--k), 0 4px 0 var(--k); text-wrap: balance; }
 .wr-dates { margin: 0; font-size: 10px; color: var(--k); background: var(--gold); padding: 4px 8px; box-shadow: 0 0 0 2px var(--k), 4px 4px 0 2px var(--k); }
@@ -260,6 +263,10 @@ button.wr-cw-day:active { translate: 3px 3px; box-shadow: 0 0 0 2px var(--k); }
 .wr-cw-pace { white-space: nowrap; margin-top: 2px; padding: 1px 5px; background: var(--sky); color: var(--k); font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 12px; font-weight: 600; line-height: 1.2; letter-spacing: .02em; -webkit-font-smoothing: antialiased; }
 .wr-cw-pace small { font-size: 10px; font-weight: 400; margin-left: 3px; letter-spacing: .04em; }
 .wr-cw-p.is-empty .wr-cw-pace { background: none; color: var(--muted); font-weight: 400; }
+.wr-cw-time { white-space: nowrap; margin-top: 2px; padding: 1px 5px; background: #fff; color: var(--k); font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 12px; font-weight: 600; line-height: 1.2; -webkit-font-smoothing: antialiased; }
+.wr-cw-time small { font-size: 10px; font-weight: 400; margin-left: 1px; }
+.wr-cw-time.is-hit { background: #58c858; }
+.wr-cw-more { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 1px; margin-top: 3px; padding-top: 3px; border-top: 2px dashed var(--panel2); }
 .wr-hud { right: 64px; }
 .wr-rf-btn { position: absolute; top: 14px; right: 12px; z-index: 4; width: 40px; height: 40px; display: grid; place-items: center; cursor: pointer; border: 2px solid var(--line); background: var(--panel); color: #fff; box-shadow: 0 0 0 2px var(--k), 3px 3px 0 2px var(--k); padding: 0; }
 .wr-rf-btn svg { width: 20px; height: 20px; shape-rendering: crispEdges; }
@@ -290,7 +297,7 @@ button.wr-cw-day:active { translate: 3px 3px; box-shadow: 0 0 0 2px var(--k); }
 .wr-goal-p b { font-weight: normal; color: #fff; }
 .wr-goal-p i { font-style: normal; }
 .wr-goal-p .is-hit { color: #58c858; } .wr-goal-p .is-miss { color: var(--red); }
-@media (max-width: 420px) { .wr-tiles { gap: 14px; } .wr-sp-a { left: 26%; } .wr-sp-b { left: 48%; } }
+@media (max-width: 420px) { .wr-tiles { gap: 14px; } .wr-sp-a { right: 100px; } .wr-sp-b { right: 54px; } }
 
 </style>
 
@@ -982,52 +989,71 @@ function wrCalPick(day, name, acts) {
   return fits[0] || null;
 }
 
-// Pace as [number, unit], for example ['12:02', '/mi'].
+// Pace as [number, unit]: swim /100y, bike mph, run /mi. Null with no distance.
 function wrCalPace(a) {
   const sport = wrSportOf(a.activity_type || '');
   const mins = a.duration_minutes || 0;
   const clock = (m) => Math.floor(m) + ':' + String(Math.round((m % 1) * 60) % 60).padStart(2, '0');
-  if (!mins || !a.distance_mi) return [String(Math.round(mins)), 'min'];
+  if (!mins || !a.distance_mi) return null;
   if (sport === 'swim') return [clock(mins / (a.distance_km * 1093.613 / 100)), '/100y'];
   if (sport === 'bike') return [(a.distance_mi / (mins / 60)).toFixed(1), 'mph'];
   return [clock(mins / a.distance_mi), '/mi'];
 }
 
-// Pace chip with the unit set smaller beside the number.
-function wrCalPaceChip(a) {
-  const [num, unit] = wrCalPace(a);
-  const chip = wrMk('span', 'wr-cw-pace', num);
+// A chip with the unit set smaller beside the number.
+function wrCalChip(cls, num, unit) {
+  const chip = wrMk('span', cls, num);
   chip.appendChild(wrMk('small', null, unit));
   return chip;
 }
 
-// One person's head, pace and zone share for one day.
+// Time and pace for one activity; the goal's time reads against its target.
+function wrCalNumbers(box, a, targetMinutes) {
+  const mins = Math.round(a.duration_minutes || 0);
+  const time = targetMinutes ? wrCalChip('wr-cw-time', mins + '/' + targetMinutes, 'm') : wrCalChip('wr-cw-time', String(mins), 'm');
+  if (targetMinutes && mins >= targetMinutes) time.classList.add('is-hit');
+  box.appendChild(time);
+  const pace = wrCalPace(a);
+  if (pace) box.appendChild(wrCalChip('wr-cw-pace', pace[0], pace[1]));
+}
+
+// Every other run, bike or swim that day, in start order.
+function wrCalOthers(day, name, acts, goal) {
+  return acts.filter((a) => a.day === day.day && a.first_name === name && a !== goal && ['run', 'bike', 'swim'].includes(wrSportOf(a.activity_type || '')));
+}
+
+// One person's head and goal workout, with their other workouts below.
 function wrCalPerson(day, name, index, acts) {
   const a = day.early ? null : wrCalPick(day, name, acts);
+  const others = day.early ? [] : wrCalOthers(day, name, acts, a);
   const row = wrMk('div', 'wr-cw-p' + (a ? '' : ' is-empty'));
   const art = wrMk('div', 'wr-cw-art');
   const short = name === 'Sydney' ? 'Syd' : name;
-  row.appendChild(art);
-  if (!a) {
-    row.append(wrMk('span', 'wr-cw-tag p' + (index % 2 + 1), short), wrMk('span', 'wr-cw-pace', '—'));
-    return row;
+  row.append(art, wrMk('span', 'wr-cw-tag p' + (index % 2 + 1), short));
+  if (!a) row.appendChild(wrMk('span', 'wr-cw-pace', '—'));
+  if (a) {
+    const mins = a.duration_minutes || 1;
+    const hot = ((a.zone4_minutes || 0) + (a.zone5_minutes || 0)) / mins;
+    const warm = ((a.zone3_minutes || 0) + (a.zone4_minutes || 0) + (a.zone5_minutes || 0)) / mins;
+    let mood = 'chill';
+    if (hot > WR_HOT_SHARE) mood = 'sweat';
+    else if (warm < WR_COOL_SHARE) mood = 'cool';
+    const look = WR_HEADS[name] && WR_HEADS[name][mood];
+    if (look) {
+      const img = wrMk('img', 'wr-cw-head');
+      img.src = look.src;
+      img.width = Math.round(look.w * WR_HEAD_SCALE);
+      img.height = Math.round(look.h * WR_HEAD_SCALE);
+      img.alt = name + ', ' + {sweat: 'sweating', cool: 'cool down', chill: 'chill'}[mood];
+      art.appendChild(img);
+    }
+    wrCalNumbers(row, a, day.pre ? null : day.minutes);
   }
-  const mins = a.duration_minutes || 1;
-  const hot = ((a.zone4_minutes || 0) + (a.zone5_minutes || 0)) / mins;
-  const warm = ((a.zone3_minutes || 0) + (a.zone4_minutes || 0) + (a.zone5_minutes || 0)) / mins;
-  let mood = 'chill';
-  if (hot > WR_HOT_SHARE) mood = 'sweat';
-  else if (warm < WR_COOL_SHARE) mood = 'cool';
-  const look = WR_HEADS[name] && WR_HEADS[name][mood];
-  if (look) {
-    const img = wrMk('img', 'wr-cw-head');
-    img.src = look.src;
-    img.width = Math.round(look.w * WR_HEAD_SCALE);
-    img.height = Math.round(look.h * WR_HEAD_SCALE);
-    img.alt = name + ', ' + {sweat: 'sweating', cool: 'cool down', chill: 'chill'}[mood];
-    art.appendChild(img);
-  }
-  row.append(wrMk('span', 'wr-cw-tag p' + (index % 2 + 1), short), wrCalPaceChip(a));
+  others.forEach((o) => {
+    const more = wrMk('div', 'wr-cw-more');
+    wrCalNumbers(more, o, null);
+    row.appendChild(more);
+  });
   return row;
 }
 
