@@ -1013,10 +1013,10 @@ function wrCalChip(cls, num, unit) {
   return chip;
 }
 
-// Time and pace for one activity; the goal's time reads against its target.
+// Time and pace for one activity; green once the goal's target is met.
 function wrCalNumbers(box, a, targetMinutes) {
   const mins = Math.round(a.duration_minutes || 0);
-  const time = targetMinutes ? wrCalChip('wr-cw-time', mins + '/' + targetMinutes, 'm') : wrCalChip('wr-cw-time', String(mins), 'm');
+  const time = wrCalChip('wr-cw-time', String(mins), 'm');
   if (targetMinutes && mins >= targetMinutes) time.classList.add('is-hit');
   box.appendChild(time);
   const pace = wrCalPace(a);
