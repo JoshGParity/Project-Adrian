@@ -266,6 +266,12 @@ button.wr-cw-day:active { translate: 3px 3px; box-shadow: 0 0 0 2px var(--k); }
 .wr-cw-time { white-space: nowrap; margin-top: 2px; padding: 1px 5px; background: #fff; color: var(--k); font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 12px; font-weight: 600; line-height: 1.2; -webkit-font-smoothing: antialiased; }
 .wr-cw-time small { font-size: 10px; font-weight: 400; margin-left: 1px; }
 .wr-cw-time.is-hit { background: #58c858; }
+.wr-cw-pace, .wr-cw-time { max-width: 100%; box-sizing: border-box; }
+.wr-cw-pace small, .wr-cw-time small { display: inline-block; }
+@media (max-width: 420px) {
+  .wr-cw-pace, .wr-cw-time { font-size: 11px; padding: 1px 3px; letter-spacing: 0; white-space: normal; }
+  .wr-cw-pace small, .wr-cw-time small { font-size: 9px; margin-left: 1px; letter-spacing: 0; }
+}
 .wr-cw-more { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 1px; margin-top: 3px; padding-top: 3px; border-top: 2px dashed var(--panel2); }
 .wr-hud { right: 64px; }
 .wr-rf-btn { position: absolute; top: 14px; right: 12px; z-index: 4; width: 40px; height: 40px; display: grid; place-items: center; cursor: pointer; border: 2px solid var(--line); background: var(--panel); color: #fff; box-shadow: 0 0 0 2px var(--k), 3px 3px 0 2px var(--k); padding: 0; }
@@ -1007,10 +1013,10 @@ function wrCalChip(cls, num, unit) {
   return chip;
 }
 
-// Time and pace for one activity; the goal's time reads against its target.
+// Time and pace for one activity; green once the goal's target is met.
 function wrCalNumbers(box, a, targetMinutes) {
   const mins = Math.round(a.duration_minutes || 0);
-  const time = targetMinutes ? wrCalChip('wr-cw-time', mins + '/' + targetMinutes, 'm') : wrCalChip('wr-cw-time', String(mins), 'm');
+  const time = wrCalChip('wr-cw-time', String(mins), 'm');
   if (targetMinutes && mins >= targetMinutes) time.classList.add('is-hit');
   box.appendChild(time);
   const pace = wrCalPace(a);
