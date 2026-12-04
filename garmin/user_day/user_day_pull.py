@@ -94,6 +94,12 @@ def pull_user(user, pull_days):
         pull_day = pull_days[i]
 
         user_day_row = build_user_day_row(user, pull_day, access_token)
+
+        # No summary yet means the watch hasn't synced.
+        if user_day_row is None:
+            print(f'Skipped {user["first_name"]} {pull_day}: Garmin has no summary yet.')
+            continue
+
         write_rows(USER_DAY_TABLE_PATH, [user_day_row])
 
         garmin_user_id = user_day_row['garmin_user_id']
@@ -148,7 +154,11 @@ def build_user_day_row(user, pull_day, access_token):
     # Read the day's summary and sleep.
     summary_path = f'/usersummary-service/v2/dailysummaries?startDate={pull_day}&endDate={pull_day}'
     summary_data = get_garmin_data(summary_path, access_token)
-    day_summary = summary_data.get('data')[0]
+    # An empty list means no summary yet.
+    day_summaries = summary_data.get('data')
+    if day_summaries is None or len(day_summaries) == 0:
+        return None
+    day_summary = day_summaries[0]
 
     sleep_path = f'/sleep-service/sleep/dailySleep?date={pull_day}'
     sleep = get_garmin_data(sleep_path, access_token)
