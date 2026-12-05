@@ -847,6 +847,7 @@ function wrHrChart(r, hrByActivity, zones, mk) {
 
     rect(fx0, top, fx1 - fx0, bottom - top, '#1a1220');
     rect(fx0 + 1, top + 1, fx1 - fx0 - 2, bottom - top - 2, '#20264f');
+    const zoneTags = [];
     // Zone shades, with a thin strip in Garmin's own color and the zone name at the left edge.
     if (hasFloors) {
       const edges = floors.concat([Infinity]);
@@ -856,12 +857,17 @@ function wrHrChart(r, hrByActivity, zones, mk) {
         if (y1 <= y0) return;
         rect(fx0 + 1, y0, fx1 - fx0 - 2, y1 - y0, c);
         rect(fx0 + 1, y0, 3, y1 - y0, WR_ZONE_INKS[i]);
-        if (y1 - y0 >= 11) text(fx0 + 7, y0 + 9, 'Z' + (i + 1), 'start', 'wr-zone-t', WR_ZONE_INKS[i]);
+        if (y1 - y0 >= 11) zoneTags.push([y0, i]);
       });
     }
     d3.range(1, STEPS).forEach((k) => rect(fx0 + 1, Math.round(y(hrLo + k * hrStep)), fx1 - fx0 - 2, 1, '#454e8c'));
     if (hasMph) drawLine('mph', y2, '#f8d838');
     drawLine('hr', y, '#ffffff');
+    // Zone names sit on dark tags above the lines, so a line never hides them.
+    zoneTags.forEach(([y0, i]) => {
+      rect(fx0 + 5, y0 + 1, 16, 11, '#1a1220');
+      text(fx0 + 7, y0 + 10, 'Z' + (i + 1), 'start', 'wr-zone-t', WR_ZONE_INKS[i]);
+    });
 
     d3.range(0, STEPS + 1).forEach((k) => {
       const ty = Math.max(top + 7, Math.min(bottom, y(hrLo + k * hrStep) + 4));
