@@ -182,9 +182,10 @@ window.dash = (function () {
 .wr-kv .wr-unit { color: var(--muted); }
 .wr-zbar { display: flex; height: 14px; overflow: hidden; background: var(--panel2); box-shadow: 0 0 0 2px var(--k); border: 2px solid #fff; }
 .wr-hr { border: 2px dashed #4a54a0; min-height: 60px; display: grid; place-items: center; color: var(--muted); font-size: 10px; }
-.wr-hrchart svg { display: block; width: 100%; height: auto; margin-top: 6px; background: var(--panel2); box-shadow: 0 0 0 2px var(--k); border: 2px solid #fff; box-sizing: border-box; }
-.wr-hrchart text { font-family: 'WrPixel', monospace; font-size: 9px; fill: var(--muted); }
+.wr-hrchart svg { display: block; max-width: 100%; height: auto; margin-top: 6px; background: var(--panel2); box-shadow: 0 0 0 2px var(--k); border: 2px solid #fff; box-sizing: border-box; }
+.wr-hrchart text { font-family: 'WrPixel', monospace; font-size: 10px; fill: var(--muted); }
 .wr-hrchart text.wr-mph-t { fill: var(--gold); }
+.wr-hrchart text.wr-zone-t { stroke: var(--k); stroke-width: 2px; paint-order: stroke; }
 .wr-mph-k { color: var(--gold); }
 
 /* activity card scenes */
@@ -771,10 +772,21 @@ dash.draw('table', (tb) => {
 </script>
 
 <script>
-// Heart rate for each minute of one activity, over its zone bands. Rides add mph on a right axis.
+// Heart rate for each minute of one activity, over its zone bands. Rides add an mph strip below.
+// Dark shades of Garmin's Z1-Z5 colors, opaque so they don't muddy on navy.
+const WR_ZONE_SHADES = ['#34364a', '#1f3a7a', '#24503a', '#5c3418', '#5a1c22'];
+const WR_ZONE_INKS = ['#a8a8a8', '#4888f8', '#58c858', '#f88830', '#e23a33'];
+// Redraws each chart at its wrap's width, so the pixel font stays 1:1.
+const wrHrRO = new ResizeObserver((entries) => {
+  entries.forEach((e) => {
+    if (!e.target.isConnected) { wrHrRO.unobserve(e.target); return; }
+    e.target.wrDraw(Math.floor(e.contentRect.width) - 4);
+  });
+});
+
 function wrHrChart(r, hrByActivity, zones, mk) {
   const wrap = mk('div', 'wr-hrchart');
-  const title = mk('div', 'wr-k', 'Heart rate by minute');
+  const title = mk('div', 'wr-k', 'Heart rate bpm by minute');
   wrap.appendChild(title);
   const rows = hrByActivity ? (hrByActivity.get(String(r.activity_id)) || []) : null;
   if (!rows || !rows.length) {
@@ -785,53 +797,101 @@ function wrHrChart(r, hrByActivity, zones, mk) {
   const mphs = isRide ? rows.map((h) => h.speed_mph).filter((v) => v != null) : [];
   const hasMph = mphs.length > 0;
   if (hasMph) {
-    title.replaceChildren(mk('span', null, 'Heart rate'), mk('span', 'wr-mph-k', ' + mph'), mk('span', null, ' by minute'));
+    title.replaceChildren(mk('span', null, 'Heart rate bpm'), mk('span', 'wr-mph-k', ' + mph'), mk('span', null, ' by minute'));
   }
-  const W = 320, H = 150, m = {t: 8, r: hasMph ? 26 : 8, b: 20, l: 28};
   const lastMinute = d3.max(rows, (h) => h.minute);
-  const byMinute = new Map(rows.map((h) => [h.minute, h.heart_rate]));
-  const points = d3.range(0, lastMinute + 1).map((mi) => ({minute: mi, hr: byMinute.has(mi || 1) ? byMinute.get(mi || 1) : null}));
+  const byMinute = new Map(rows.map((h) => [h.minute, h]));
+  const points = d3.range(1, lastMinute + 1).map((mi) => {
+    const h = byMinute.get(mi);
+    return {minute: mi, hr: h ? h.heart_rate : null, mph: h ? h.speed_mph : null};
+  });
+  const hrs = rows.map((h) => h.heart_rate).filter((v) => v != null);
+  const hrMin = d3.min(hrs), hrMax = d3.max(hrs);
   const floors = [1, 2, 3, 4, 5].map((z) => r['zone' + z + '_floor_bpm']);
   const hasFloors = floors.every((f) => f != null);
-  const hrs = rows.map((h) => h.heart_rate).filter((v) => v != null);
-  const lo = Math.min(d3.min(hrs), hasFloors ? floors[0] : Infinity) - 6;
-  const hi = Math.max(d3.max(hrs), hasFloors ? floors[3] : -Infinity) + 6;
-  const x = d3.scaleLinear([0, lastMinute], [m.l, W - m.r]);
-  const y = d3.scaleLinear([lo, hi], [H - m.b, m.t]);
-  const svg = d3.create('svg').attr('viewBox', '0 0 ' + W + ' ' + H).attr('role', 'img')
-    .attr('aria-label', 'Heart rate by minute for ' + lastMinute + ' minutes, from ' + d3.min(hrs) + ' to ' + d3.max(hrs) + ' bpm');
+  let lo = hrMin - 4, hi = hrMax + 4;
   if (hasFloors) {
-    const edges = [lo].concat(floors, [hi]);
-    zones.forEach(([, , c], i) => {
-      const bottom = Math.max(edges[i], lo), top = Math.min(edges[i + 1], hi);
-      if (top <= bottom) return;
-      svg.append('rect').attr('x', m.l).attr('width', W - m.l - m.r).attr('y', y(top)).attr('height', y(bottom) - y(top)).attr('fill', c).attr('opacity', 0.32);
-    });
+    const below = floors.filter((f) => f <= hrMin);
+    if (below.length) lo = Math.min(hrMin, below[below.length - 1]) - 4;
+    const above = floors.find((f) => f > hrMax);
+    if (above != null) hi = above + 4;
+  }
+  const label = 'Heart rate by minute for ' + lastMinute + ' minutes, from ' + hrMin + ' to ' + hrMax + ' bpm' +
+    (hasMph ? ', and speed from ' + d3.min(mphs) + ' to ' + d3.max(mphs) + ' mph' : '');
+  let drawnW = 0;
+
+  wrap.wrDraw = (W) => {
+    if (W < 120 || W === drawnW) return;
+    drawnW = W;
+    const m = {l: 24, r: 18};
+    const H = hasMph ? 166 : 124;
+    const fx0 = m.l, fx1 = W - m.r;
+    const x = d3.scaleLinear([0, lastMinute], [fx0 + 1, fx1 - 1]);
+    const y = d3.scaleLinear([lo, hi], [107, 9]);
+    const svg = d3.create('svg').attr('viewBox', '0 0 ' + W + ' ' + H).attr('role', 'img').attr('aria-label', label)
+      .style('width', (W + 4) + 'px');
+    const field = (y0, y1) => {
+      svg.append('rect').attr('x', fx0).attr('y', y0).attr('width', fx1 - fx0).attr('height', y1 - y0).attr('fill', '#1a1220').attr('shape-rendering', 'crispEdges');
+      svg.append('rect').attr('x', fx0 + 1).attr('y', y0 + 1).attr('width', fx1 - fx0 - 2).attr('height', y1 - y0 - 2).attr('fill', '#20264f').attr('shape-rendering', 'crispEdges');
+    };
+    const texts = [];
+    const text = (tx, ty, s, anchor, cls, fill) => texts.push({tx: Math.round(tx), ty: Math.round(ty), s, anchor, cls, fill});
+    const drawLine = (key, ys, ink) => {
+      const line = d3.line().defined((p) => p[key] != null).x((p) => x(p.minute - 0.5)).y((p) => ys(p[key])).curve(d3.curveMonotoneX);
+      [['#1a1220', 4], [ink, 2]].forEach(([c, w]) => svg.append('path').datum(points).attr('d', line)
+        .attr('fill', 'none').attr('stroke', c).attr('stroke-width', w).attr('stroke-linejoin', 'round').attr('stroke-linecap', 'round'));
+    };
+
+    field(8, 108);
+    if (hasFloors) {
+      const edges = floors.concat([Infinity]);
+      WR_ZONE_SHADES.forEach((c, i) => {
+        const bottom = Math.max(edges[i], lo), top = Math.min(edges[i + 1], hi);
+        if (top <= bottom) return;
+        const y0 = Math.max(9, Math.round(y(top))), y1 = Math.min(107, Math.round(y(bottom)));
+        if (y1 > y0) svg.append('rect').attr('x', fx0 + 1).attr('y', y0).attr('width', fx1 - fx0 - 2).attr('height', y1 - y0).attr('fill', c).attr('shape-rendering', 'crispEdges');
+      });
+    }
+    const rowYs = [];
     floors.forEach((f, i) => {
-      if (f <= lo || f >= hi) return;
-      svg.append('text').attr('x', m.l - 4).attr('y', y(f) + 3).attr('text-anchor', 'end').text(f);
-      svg.append('text').attr('x', W - m.r - 3).attr('y', y(f) - 3).attr('text-anchor', 'end').text('Z' + (i + 1));
+      if (!hasFloors || f <= lo || f >= hi) return;
+      const ty = y(f) + 4;
+      rowYs.push(ty);
+      text(fx0 - 4, ty, f, 'end');
+      text(fx1 + 3, ty, 'Z' + (i + 1), 'start', 'wr-zone-t', WR_ZONE_INKS[i]);
     });
-  } else {
-    y.ticks(4).forEach((t) => svg.append('text').attr('x', m.l - 4).attr('y', y(t) + 3).attr('text-anchor', 'end').text(t));
-  }
-  x.ticks(Math.min(6, lastMinute)).filter(Number.isInteger).forEach((t) => {
-    svg.append('text').attr('x', x(t)).attr('y', H - 6).attr('text-anchor', 'middle').text(t === 0 ? '0 min' : t);
-  });
-  const line = d3.line().defined((p) => p.hr != null).x((p) => x(p.minute)).y((p) => y(p.hr)).curve(d3.curveStepBefore);
-  svg.append('path').datum(points).attr('d', line).attr('fill', 'none').attr('stroke', '#1a1220').attr('stroke-width', 5).attr('stroke-linejoin', 'miter');
-  svg.append('path').datum(points).attr('d', line).attr('fill', 'none').attr('stroke', '#ffffff').attr('stroke-width', 2.5).attr('stroke-linejoin', 'miter');
-  if (hasMph) {
-    const mphByMinute = new Map(rows.map((h) => [h.minute, h.speed_mph]));
-    const mphPoints = d3.range(0, lastMinute + 1).map((mi) => ({minute: mi, mph: mphByMinute.has(mi || 1) ? mphByMinute.get(mi || 1) : null}));
-    const y2 = d3.scaleLinear([0, d3.max(mphs) * 1.1 || 1], [H - m.b, m.t]).nice(4);
-    y2.ticks(4).forEach((t) => svg.append('text').attr('class', 'wr-mph-t').attr('x', W - m.r + 3).attr('y', y2(t) + 3).attr('text-anchor', 'start').text(t));
-    const mphLine = d3.line().defined((p) => p.mph != null).x((p) => x(p.minute)).y((p) => y2(p.mph)).curve(d3.curveStepBefore);
-    svg.append('path').datum(mphPoints).attr('d', mphLine).attr('fill', 'none').attr('stroke', '#1a1220').attr('stroke-width', 4.5).attr('stroke-linejoin', 'miter');
-    svg.append('path').datum(mphPoints).attr('d', mphLine).attr('fill', 'none').attr('stroke', 'var(--gold)').attr('stroke-width', 2).attr('stroke-linejoin', 'miter');
-    svg.attr('aria-label', svg.attr('aria-label') + ', and speed from ' + d3.min(mphs) + ' to ' + d3.max(mphs) + ' mph');
-  }
-  wrap.appendChild(svg.node());
+    if (rowYs.length < 2) {
+      y.ticks(3).forEach((t) => {
+        const ty = y(t) + 4;
+        if (ty < 16 || ty > 107 || rowYs.some((ry) => Math.abs(ry - ty) < 14)) return;
+        rowYs.push(ty);
+        text(fx0 - 4, ty, t, 'end');
+      });
+    }
+    drawLine('hr', y, '#ffffff');
+
+    if (hasMph) {
+      const top = Math.max(20, Math.ceil(d3.max(mphs) / 10) * 10);
+      const y2 = d3.scaleLinear([0, top], [149, 117]);
+      field(116, 150);
+      svg.append('rect').attr('x', fx0 + 1).attr('y', Math.round(y2(top / 2))).attr('width', fx1 - fx0 - 2).attr('height', 1).attr('fill', '#2e3670').attr('shape-rendering', 'crispEdges');
+      drawLine('mph', y2, '#f8d838');
+      [0, top / 2, top].forEach((t) => text(fx0 - 4, Math.max(124, Math.min(149, y2(t) + 4)), t, 'end', 'wr-mph-t'));
+    }
+
+    x.ticks(4).filter((t) => Number.isInteger(t) && t > 0).forEach((t) => {
+      const half = String(t).length * 3;
+      text(Math.max(fx0 + half, Math.min(W - 2 - half, x(t - 0.5))), H - 5, t, 'middle');
+    });
+    texts.forEach((t) => {
+      const el = svg.append('text').attr('x', t.tx).attr('y', t.ty).attr('text-anchor', t.anchor).text(t.s);
+      if (t.cls) el.attr('class', t.cls);
+      if (t.fill) el.style('fill', t.fill);
+    });
+    const old = wrap.querySelector('svg');
+    if (old) old.replaceWith(svg.node()); else wrap.appendChild(svg.node());
+  };
+  wrHrRO.observe(wrap);
   return wrap;
 }
 </script>
@@ -843,6 +903,7 @@ const WR_ZONES = [['Below Z1', 'below_zone1_minutes', '#7078a8'], ['Z1', 'zone1_
 function wrActivities(el, source, hrSource, idxKey, keep, emptyText) {
   const s = source;
   if (s.status !== 'ok') { el.textContent = s.status === 'error' ? 'Activities failed to load.' : '—'; return; }
+  el.querySelectorAll('.wr-hrchart').forEach((c) => wrHrRO.unobserve(c));
   el.replaceChildren();
   const actInfo = window.wrActWho();
   const actWho = actInfo.who;
