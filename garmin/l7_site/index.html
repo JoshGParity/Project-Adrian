@@ -184,6 +184,8 @@ window.dash = (function () {
 .wr-hr { border: 2px dashed #4a54a0; min-height: 60px; display: grid; place-items: center; color: var(--muted); font-size: 10px; }
 .wr-hrchart svg { display: block; width: 100%; height: auto; margin-top: 6px; background: var(--panel2); box-shadow: 0 0 0 2px var(--k); border: 2px solid #fff; box-sizing: border-box; }
 .wr-hrchart text { font-family: 'WrPixel', monospace; font-size: 9px; fill: var(--muted); }
+.wr-hrchart text.wr-mph-t { fill: var(--gold); }
+.wr-mph-k { color: var(--gold); }
 
 /* activity card scenes */
 .wr-world-card { height: 100px; border-bottom: 3px solid var(--line); box-shadow: 0 3px 0 var(--k); margin-bottom: 4px; }
@@ -769,16 +771,23 @@ dash.draw('table', (tb) => {
 </script>
 
 <script>
-// Heart rate for each minute of one activity, over its zone bands.
+// Heart rate for each minute of one activity, over its zone bands. Rides add mph on a right axis.
 function wrHrChart(r, hrByActivity, zones, mk) {
   const wrap = mk('div', 'wr-hrchart');
-  wrap.appendChild(mk('div', 'wr-k', 'Heart rate by minute'));
+  const title = mk('div', 'wr-k', 'Heart rate by minute');
+  wrap.appendChild(title);
   const rows = hrByActivity ? (hrByActivity.get(String(r.activity_id)) || []) : null;
   if (!rows || !rows.length) {
     wrap.appendChild(mk('div', 'wr-hr', rows ? 'No heart-rate minutes for this activity.' : 'Loading heart rate…'));
     return wrap;
   }
-  const W = 320, H = 150, m = {t: 8, r: 8, b: 20, l: 28};
+  const isRide = /cycl|bik|ride|spin/i.test(r.activity_type || '');
+  const mphs = isRide ? rows.map((h) => h.speed_mph).filter((v) => v != null) : [];
+  const hasMph = mphs.length > 0;
+  if (hasMph) {
+    title.replaceChildren(mk('span', null, 'Heart rate'), mk('span', 'wr-mph-k', ' + mph'), mk('span', null, ' by minute'));
+  }
+  const W = 320, H = 150, m = {t: 8, r: hasMph ? 26 : 8, b: 20, l: 28};
   const lastMinute = d3.max(rows, (h) => h.minute);
   const byMinute = new Map(rows.map((h) => [h.minute, h.heart_rate]));
   const points = d3.range(0, lastMinute + 1).map((mi) => ({minute: mi, hr: byMinute.has(mi || 1) ? byMinute.get(mi || 1) : null}));
@@ -812,6 +821,16 @@ function wrHrChart(r, hrByActivity, zones, mk) {
   const line = d3.line().defined((p) => p.hr != null).x((p) => x(p.minute)).y((p) => y(p.hr)).curve(d3.curveStepBefore);
   svg.append('path').datum(points).attr('d', line).attr('fill', 'none').attr('stroke', '#1a1220').attr('stroke-width', 5).attr('stroke-linejoin', 'miter');
   svg.append('path').datum(points).attr('d', line).attr('fill', 'none').attr('stroke', '#ffffff').attr('stroke-width', 2.5).attr('stroke-linejoin', 'miter');
+  if (hasMph) {
+    const mphByMinute = new Map(rows.map((h) => [h.minute, h.speed_mph]));
+    const mphPoints = d3.range(0, lastMinute + 1).map((mi) => ({minute: mi, mph: mphByMinute.has(mi || 1) ? mphByMinute.get(mi || 1) : null}));
+    const y2 = d3.scaleLinear([0, d3.max(mphs) * 1.1 || 1], [H - m.b, m.t]).nice(4);
+    y2.ticks(4).forEach((t) => svg.append('text').attr('class', 'wr-mph-t').attr('x', W - m.r + 3).attr('y', y2(t) + 3).attr('text-anchor', 'start').text(t));
+    const mphLine = d3.line().defined((p) => p.mph != null).x((p) => x(p.minute)).y((p) => y2(p.mph)).curve(d3.curveStepBefore);
+    svg.append('path').datum(mphPoints).attr('d', mphLine).attr('fill', 'none').attr('stroke', '#1a1220').attr('stroke-width', 4.5).attr('stroke-linejoin', 'miter');
+    svg.append('path').datum(mphPoints).attr('d', mphLine).attr('fill', 'none').attr('stroke', 'var(--gold)').attr('stroke-width', 2).attr('stroke-linejoin', 'miter');
+    svg.attr('aria-label', svg.attr('aria-label') + ', and speed from ' + d3.min(mphs) + ' to ' + d3.max(mphs) + ' mph');
+  }
   wrap.appendChild(svg.node());
   return wrap;
 }

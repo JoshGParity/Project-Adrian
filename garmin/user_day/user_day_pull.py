@@ -20,6 +20,8 @@ ACTIVITY_HR_TABLE_PATH = '/rest/v1/user_day_activity_hr'
 ACTIVITY_FILE_ACCEPT = 'application/zip, application/x-zip-compressed, application/octet-stream'
 ACTIVITY_SEARCH_LIMIT = 100
 SECONDS_PER_MINUTE = 60
+# One meter per second is 2.236936 mph (3600 s / 1609.344 m).
+MPH_PER_METER_PER_SECOND = 3600 / 1609.344
 GARMIN_TIMEOUT_SECONDS = 30
 WRITE_TIMEOUT_SECONDS = 20
 DEFAULT_LOOKBACK_DAYS = 3
@@ -125,7 +127,7 @@ def pull_user(user, pull_days):
 
         # Log the day and counts only.
         num_activities = len(activity_rows)
-        print(f'Wrote {user["first_name"]} {pull_day}: {num_activities} activities, {num_hr_minutes} heart-rate minutes.')
+        print(f'Wrote {user["first_name"]} {pull_day}: {num_activities} activities, {num_hr_minutes} activity minutes.')
 
 
 def get_access_token(garmin_key):
@@ -286,7 +288,8 @@ def read_activity_file(activity_id, access_token):
                 continue
 
             heart_rate = frame.get_value('heart_rate', fallback=None)
-            record = {'timestamp': timestamp, 'heart_rate': heart_rate}
+            speed = read_speed(frame)
+            record = {'timestamp': timestamp, 'heart_rate': heart_rate, 'speed': speed}
             records.append(record)
 
     activity_file = {'records': records, 'zone_floors': zone_floors}
@@ -314,18 +317,59 @@ def add_zone_floors(activity_row, zone_floors):
         activity_row[f'zone{zone}_floor_bpm'] = zone_floors[i]
 
 
+def read_speed(frame):
+    # Newer files hold enhanced_speed, older ones speed. Both are m/s.
+    speed = frame.get_value('enhanced_speed', fallback=None)
+    if speed is None:
+        speed = frame.get_value('speed', fallback=None)
+
+    return speed
+
+
 def build_activity_hr_rows(activity_id, records):
     if len(records) == 0:
         return []
 
+    heart_rate_by_minute = average_by_minute(records, 'heart_rate')
+    speed_by_minute = average_by_minute(records, 'speed')
+
+    # A minute with heart rate or speed gets a row.
+    minutes = list(heart_rate_by_minute)
+    speed_minutes = list(speed_by_minute)
+    for i in range(len(speed_minutes)):
+        minute = speed_minutes[i]
+        if minute not in heart_rate_by_minute:
+            minutes.append(minute)
+    minutes.sort()
+
+    # Heart rate saves to the nearest bpm, speed to 0.1 mph.
+    hr_rows = []
+    for i in range(len(minutes)):
+        minute = minutes[i]
+
+        heart_rate = None
+        if minute in heart_rate_by_minute:
+            heart_rate = int(heart_rate_by_minute[minute] + 0.5)
+
+        speed_mph = None
+        if minute in speed_by_minute:
+            speed_mph = round(speed_by_minute[minute] * MPH_PER_METER_PER_SECOND, 1)
+
+        hr_row = {'activity_id': activity_id, 'minute': minute, 'heart_rate': heart_rate, 'speed_mph': speed_mph}
+        hr_rows.append(hr_row)
+
+    return hr_rows
+
+
+def average_by_minute(records, field):
     # Minute 1 is the first 60 seconds.
     first_time = records[0]['timestamp']
     minute_totals = {}
     minute_counts = {}
     for i in range(len(records)):
         record = records[i]
-        heart_rate = record['heart_rate']
-        if heart_rate is None:
+        value = record[field]
+        if value is None:
             continue
 
         elapsed = record['timestamp'] - first_time
@@ -335,21 +379,16 @@ def build_activity_hr_rows(activity_id, records):
         if minute not in minute_totals:
             minute_totals[minute] = 0
             minute_counts[minute] = 0
-        minute_totals[minute] = minute_totals[minute] + heart_rate
+        minute_totals[minute] = minute_totals[minute] + value
         minute_counts[minute] = minute_counts[minute] + 1
 
-    # Each minute saves its average, to the nearest bpm.
-    hr_rows = []
-    # Records come in time order, so minutes do too.
+    averages = {}
     minutes = list(minute_totals)
     for i in range(len(minutes)):
         minute = minutes[i]
-        average = minute_totals[minute] / minute_counts[minute]
-        heart_rate = int(average + 0.5)
-        hr_row = {'activity_id': activity_id, 'minute': minute, 'heart_rate': heart_rate}
-        hr_rows.append(hr_row)
+        averages[minute] = minute_totals[minute] / minute_counts[minute]
 
-    return hr_rows
+    return averages
 
 
 def get_activity_file(activity_id, access_token):

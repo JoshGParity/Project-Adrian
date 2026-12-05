@@ -104,7 +104,7 @@ def read_activity_hr_rows(activity_id):
     # One activity's minutes, first minute first.
     supabase_url = os.environ['SUPABASE_URL']
     query = urllib.parse.urlencode([
-        ('select', 'activity_id,minute,heart_rate'),
+        ('select', 'activity_id,minute,heart_rate,speed_mph'),
         ('activity_id', 'eq.' + str(activity_id)),
         ('order', 'minute.asc'),
     ])
@@ -218,6 +218,7 @@ def build_activity_hr(activity_rows):
                 'activity_id': str(hr_row['activity_id']),
                 'minute': hr_row['minute'],
                 'heart_rate': hr_row['heart_rate'],
+                'speed_mph': hr_row['speed_mph'],
             }
             activity_hr.append(minute_row)
 
