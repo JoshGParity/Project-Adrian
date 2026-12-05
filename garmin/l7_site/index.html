@@ -813,8 +813,8 @@ function wrHrChart(r, hrByActivity, zones, mk) {
   const hasFloors = floors.every((f) => f != null);
   // Four equal steps on both axes, so every gridline carries a bpm and an mph label.
   const STEPS = 4;
-  const hrStep = [5, 10, 20, 25, 50].find((st) => Math.floor((hrMin - 3) / st) * st + STEPS * st >= hrMax + 3) || 50;
-  const hrLo = Math.floor((hrMin - 3) / hrStep) * hrStep;
+  const hrLo = Math.floor((hrMin - 3) / 10) * 10;
+  const hrStep = Math.ceil((hrMax + 3 - hrLo) / STEPS / 5) * 5;
   const hrHi = hrLo + STEPS * hrStep;
   const mphStep = hasMph ? ([2, 3, 4, 5, 6, 8, 10, 15].find((st) => STEPS * st >= d3.max(mphs)) || 15) : 0;
   const label = 'Heart rate by minute for ' + lastMinute + ' minutes, from ' + hrMin + ' to ' + hrMax + ' bpm' +
