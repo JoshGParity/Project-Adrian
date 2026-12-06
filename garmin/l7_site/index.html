@@ -290,6 +290,10 @@ button.wr-cw-day:active { translate: 3px 3px; box-shadow: 0 0 0 2px var(--k); }
   .wr-cw-arrow { width: 40px; min-height: 32px; }
 }
 .wr-cw-more { width: 100%; display: flex; justify-content: center; margin-top: 2px; }
+.wr-cw-recap .wr-cw-sess { background: var(--gold); }
+.wr-cw-sum { align-self: stretch; display: flex; justify-content: space-between; gap: 2px; padding: 0 3px; font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 12px; font-weight: 600; line-height: 1.35; font-variant-numeric: tabular-nums; }
+.wr-cw-sum span { color: var(--muted); font-weight: 500; }
+@media (max-width: 420px) { .wr-cw-sum { font-size: 11px; padding: 0 1px; } }
 .wr-cw-more .wr-cw-line { flex: 1; margin-top: 0; opacity: .9; }
 .wr-hud { right: 64px; }
 .wr-rf-btn { position: absolute; top: 14px; right: 12px; z-index: 4; width: 40px; height: 40px; display: grid; place-items: center; cursor: pointer; border: 2px solid var(--line); background: var(--panel); color: #fff; box-shadow: 0 0 0 2px var(--k), 3px 3px 0 2px var(--k); padding: 0; }
@@ -1150,6 +1154,29 @@ function wrCalPerson(day, name, index, acts) {
   return row;
 }
 
+// The week's total minutes per sport, one block per person.
+function wrCalRecap(page, people, acts) {
+  const shown = new Set(page.filter((d) => !d.early).map((d) => d.day));
+  const tile = wrMk('div', 'wr-cw-day wr-cw-recap');
+  tile.style.setProperty('--zone', 'var(--gold)');
+  tile.appendChild(wrMk('div', 'wr-cw-hd', 'Week'));
+  tile.appendChild(wrMk('span', 'wr-cw-sess', 'Minutes'));
+  people.forEach((p, i) => {
+    const box = wrMk('div', 'wr-cw-p');
+    box.appendChild(wrMk('span', 'wr-cw-tag p' + (i % 2 + 1), p === 'Sydney' ? 'Syd' : p));
+    ['swim', 'bike', 'run'].forEach((sport) => {
+      const mine = acts.filter((a) => shown.has(a.day) && a.first_name === p && wrSportOf(a.activity_type || '') === sport);
+      const minutes = Math.round(d3.sum(mine, (a) => a.duration_minutes || 0));
+      const line = wrMk('div', 'wr-cw-sum');
+      line.append(wrMk('span', null, window.wrCal.labels[sport]), String(minutes));
+      line.setAttribute('aria-label', p + ' ' + sport + ' ' + minutes + ' minutes this week');
+      box.appendChild(line);
+    });
+    tile.appendChild(box);
+  });
+  return tile;
+}
+
 dash.draw('cal', (el) => {
   const s = dash.data('plan');
   if (s.status !== 'ok') { el.textContent = s.status === 'error' ? 'Plan failed to load.' : '—'; return; }
@@ -1197,7 +1224,7 @@ dash.draw('cal', (el) => {
   el.appendChild(nav);
 
   // The week folded in half: Monday to Thursday on top, Friday to Sunday below.
-  [page.slice(0, 4), page.slice(4, 7)].forEach((half) => {
+  [page.slice(0, 4), page.slice(4, 7)].forEach((half, row) => {
     const grid = wrMk('div', 'wr-cw-days');
     half.forEach((day) => {
       const col = wrMk(day.pre ? 'div' : 'button', 'wr-cw-day' + (day.pre ? ' is-pre' : '') + (day.day === today ? ' is-today' : ''));
@@ -1215,6 +1242,8 @@ dash.draw('cal', (el) => {
       }
       grid.appendChild(col);
     });
+    // The bottom row's spare tile is the week's recap.
+    if (row === 1) grid.appendChild(wrCalRecap(page, people, acts));
     el.appendChild(grid);
   });
 });
