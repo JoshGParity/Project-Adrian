@@ -1,0 +1,51 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phone check</title>
+<style>
+  body { margin: 8px; font: 13px ui-monospace, monospace; background: #fff; color: #000; }
+  iframe { display: block; height: 760px; border: 1px solid #000; margin-bottom: 8px; }
+  pre { white-space: pre-wrap; margin: 0 0 8px; }
+</style>
+<pre id="out">checking…</pre>
+<script>
+// Frames the report at phone widths and reports any calendar chip that spills.
+const widths = [360, 390];
+const lines = [];
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function check(width) {
+  const frame = document.createElement('iframe');
+  frame.width = width;
+  frame.src = 'index.html?phone=' + Date.now();
+  document.body.appendChild(frame);
+  await new Promise((r) => frame.addEventListener('load', r));
+  const doc = frame.contentDocument;
+  for (let i = 0; i < 100 && !doc.querySelector('.wr-cw-day'); i++) await wait(100);
+  await doc.fonts.ready;
+  await wait(300);
+  let chips = 0;
+  const bad = [];
+  for (let week = 0; week < 6; week++) {
+    doc.querySelectorAll('.wr-cw-line').forEach((line) => {
+      chips++;
+      const day = line.closest('.wr-cw-day').getBoundingClientRect();
+      const box = line.getBoundingClientRect();
+      const spill = [...line.children].some((c) => c.scrollWidth > c.clientWidth + 0.5);
+      if (spill || box.right > day.right - 1 || box.left < day.left + 1 || box.height > 20) {
+        bad.push(line.closest('.wr-cw-day').getAttribute('aria-label') + ' "' + line.textContent + '" ' + Math.round(box.width) + '/' + Math.round(day.width) + 'px');
+      }
+    });
+    const back = doc.querySelector('.wr-cw-arrow');
+    if (!back || back.disabled) break;
+    back.click();
+    await wait(300);
+  }
+  const widest = Math.max(...[...doc.querySelectorAll('.wr-cw-day')].map((d) => d.getBoundingClientRect().width));
+  lines.push(width + 'px: ' + chips + ' chips, ' + bad.length + ' spill' + (bad.length ? '\n  ' + bad.join('\n  ') : '') + ' (day ' + Math.round(widest) + 'px)');
+  document.getElementById('out').textContent = lines.join('\n');
+  frame.contentWindow.scrollTo(0, 0);
+}
+
+(async () => { for (const w of widths) await check(w); document.title = 'Phone check done'; })();
+</script>

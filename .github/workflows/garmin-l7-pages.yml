@@ -3,6 +3,8 @@ name: Garmin L7 page to GitHub Pages
 # Supabase cron garmin_l7_pages starts this at 4:33 AM Chicago.
 on:
   workflow_dispatch:
+  # garmin-refresh.yml calls this after its pull.
+  workflow_call:
 
 permissions:
   contents: read
@@ -22,13 +24,17 @@ jobs:
         with:
           persist-credentials: false
 
-      # Copy the page into a fresh site folder.
+      # Copy the page, plan, manifest, icons and phone check to the site.
       - name: Start the site folder
         run: |
           mkdir _site
           cp garmin/l7_site/index.html _site/index.html
+          cp garmin/l7_site/plan.json _site/plan.json
+          cp garmin/l7_site/manifest.webmanifest _site/manifest.webmanifest
+          cp garmin/l7_site/phone.html _site/phone.html
+          cp -r garmin/l7_site/icons _site/icons
 
-      # Write the four data files. Logs show counts only.
+      # Write the eight data files. Logs show counts only.
       - name: Write the L7 data files
         env:
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}

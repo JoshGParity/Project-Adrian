@@ -11,6 +11,17 @@ on:
         description: 'Last day to pull, as YYYY-MM-DD. Leave blank for the first day.'
         required: false
         default: ''
+  # garmin-refresh.yml calls this for the report's refresh button.
+  workflow_call:
+    inputs:
+      start_day:
+        type: string
+        required: false
+        default: ''
+      end_day:
+        type: string
+        required: false
+        default: ''
 
 permissions:
   contents: read

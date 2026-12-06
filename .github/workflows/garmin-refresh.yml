@@ -1,0 +1,46 @@
+name: Garmin refresh from the report
+
+# The report's refresh button starts this through the Supabase function garmin-refresh.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: garmin-refresh
+  cancel-in-progress: false
+
+jobs:
+  # Pick today and the two days before, Chicago time.
+  days:
+    runs-on: ubuntu-slim
+    timeout-minutes: 2
+    outputs:
+      start_day: ${{ steps.days.outputs.start_day }}
+      end_day: ${{ steps.days.outputs.end_day }}
+    steps:
+      - name: Pick the days
+        id: days
+        run: |
+          echo "start_day=$(TZ=America/Chicago date -d '2 days ago' +%F)" >> "$GITHUB_OUTPUT"
+          echo "end_day=$(TZ=America/Chicago date +%F)" >> "$GITHUB_OUTPUT"
+
+  # Pull those days for both people, today included.
+  pull:
+    needs: days
+    uses: ./.github/workflows/garmin-user-day.yml
+    secrets: inherit
+    with:
+      start_day: ${{ needs.days.outputs.start_day }}
+      end_day: ${{ needs.days.outputs.end_day }}
+
+  # Rebuild the report once the pull lands.
+  pages:
+    needs: pull
+    uses: ./.github/workflows/garmin-l7-pages.yml
+    secrets: inherit
+    permissions:
+      contents: read
+      pages: write
+      id-token: write

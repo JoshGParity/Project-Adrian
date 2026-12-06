@@ -4,14 +4,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>L7 Days Fitness Check In</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&display=swap">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#88c8f8">
 <style>
 html, body { margin: 0; background: #c8ecff; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js" integrity="sha384-CjloA8y00+1SDAUkjs099PVfnY2KmDC2BZnws9kh8D/lX1s46w6EPhpXdqMfjK6i" crossorigin="anonymous"></script>
 <script>
-// Stands in for the claude.ai page runtime: loads the five JSON files next to this page.
+// Stands in for the claude.ai page runtime: loads the JSON files next to this page.
 window.dash = (function () {
-  const names = ['days', 'activities', 'highlights', 'week', 'activity_hr'];
+  const names = ['days', 'activities', 'highlights', 'week', 'activity_hr', 'zones', 'plan', 'plan_activities', 'plan_activity_hr'];
   const sources = {};
   const drawers = {};
   const listeners = [];
@@ -79,9 +88,12 @@ window.dash = (function () {
 
 /* hero */
 .wr-top { margin: 0 -10px; }
-.wr-world-hero { height: 196px; border-bottom: 3px solid var(--k); }
-.wr-world-hero .wr-l-clouds { top: 74px; }
-.wr-sp-a { left: 34%; } .wr-sp-b { left: 52%; }
+.wr-world-hero { height: 112px; border-bottom: 3px solid var(--k); }
+.wr-world-hero .wr-l-clouds { top: 30px; }
+.wr-world-hero .wr-l-far, .wr-world-hero .wr-l-near { bottom: 22px; }
+.wr-world-hero .wr-l-ground { height: 32px; }
+.wr-world-hero .wr-sp { bottom: 24px; scale: .62; transform-origin: 50% 100%; }
+.wr-sp-a { left: auto; right: 132px; } .wr-sp-b { left: auto; right: 74px; }
 .wr-hud { position: absolute; left: 12px; right: 12px; top: 14px; z-index: 3; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .wr-title { margin: 0; font-size: 15px; line-height: 1.4; color: #fff; text-shadow: 2px 0 0 var(--k), -2px 0 0 var(--k), 0 2px 0 var(--k), 0 -2px 0 var(--k), 2px 2px 0 var(--k), -2px 2px 0 var(--k), 2px -2px 0 var(--k), -2px -2px 0 var(--k), 0 4px 0 var(--k); text-wrap: balance; }
 .wr-dates { margin: 0; font-size: 10px; color: var(--k); background: var(--gold); padding: 4px 8px; box-shadow: 0 0 0 2px var(--k), 4px 4px 0 2px var(--k); }
@@ -166,16 +178,17 @@ window.dash = (function () {
 .wr-card-t { font-size: 15px; line-height: 1.4; color: var(--gold); }
 .wr-card-s { font-size: 10px; color: var(--muted); margin-top: -10px; }
 .wr-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 10px; }
-.wr-kv { font-size: 15px; line-height: 1.3; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.wr-kv { font-size: 15px; line-height: 1.3; margin-top: 2px; color: #fff; font-variant-numeric: tabular-nums; }
 .wr-kv .wr-unit { color: var(--muted); }
 .wr-zbar { display: flex; height: 14px; overflow: hidden; background: var(--panel2); box-shadow: 0 0 0 2px var(--k); border: 2px solid #fff; }
-.wr-zlist { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; font-size: 10px; font-variant-numeric: tabular-nums; }
-.wr-zlist div { min-width: 0; }
-.wr-zlist b { display: block; font-weight: normal; font-size: 10px; color: #fff; }
-.wr-zlist span { color: var(--muted); }
 .wr-hr { border: 2px dashed #4a54a0; min-height: 60px; display: grid; place-items: center; color: var(--muted); font-size: 10px; }
-.wr-hrchart svg { display: block; width: 100%; height: auto; margin-top: 6px; background: var(--panel2); box-shadow: 0 0 0 2px var(--k); border: 2px solid #fff; box-sizing: border-box; }
-.wr-hrchart text { font-family: 'WrPixel', monospace; font-size: 9px; fill: var(--muted); }
+.wr-hrchart svg { display: block; max-width: 100%; height: auto; margin-top: 6px; background: var(--panel2); box-shadow: 0 0 0 2px var(--k); border: 2px solid #fff; box-sizing: border-box; }
+.wr-hrchart text { font-family: 'WrPixel', monospace; font-size: 10px; fill: var(--muted); }
+.wr-hrchart text.wr-mph-t { fill: var(--gold); }
+.wr-hrchart text.wr-hr-t { fill: #fff; }
+.wr-hrchart text.wr-zone-t { stroke: var(--k); stroke-width: 2px; paint-order: stroke; }
+.wr-mph-k { color: var(--gold); }
+.wr-hr-k { color: #fff; }
 
 /* activity card scenes */
 .wr-world-card { height: 100px; border-bottom: 3px solid var(--line); box-shadow: 0 3px 0 var(--k); margin-bottom: 4px; }
@@ -225,21 +238,119 @@ window.dash = (function () {
   @keyframes wr-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
   @keyframes wr-blink { 50% { visibility: hidden; } }
 }
-@media (max-width: 420px) { .wr-zlist { grid-template-columns: repeat(3, minmax(0, 1fr)); } .wr-tiles { gap: 14px; } .wr-sp-a { left: 26%; } .wr-sp-b { left: 48%; } }
+/* tabs and calendar */
+.wr-tabs { margin-top: -14px; }
+.wr-tabs button { font-size: 15px; padding: 6px 14px; }
+.wr-view { display: flex; flex-direction: column; gap: 28px; }
+.wr-view[hidden] { display: none; }
+#wr-cal-weeks { display: flex; flex-direction: column; gap: 12px; }
+.wr-cal-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 10px; color: var(--k); padding: 0 4px; }
+.wr-cal-legend .wr-zkey { display: inline-block; width: 14px; height: 6px; vertical-align: 1px; margin-right: 6px; box-shadow: 0 0 0 1px var(--k); }
+.wr-cw-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 4px; }
+.wr-cw-nav span { font-size: 15px; color: var(--k); text-align: center; }
+.wr-cw-arrow { font: inherit; font-size: 15px; width: 44px; min-height: 36px; cursor: pointer; border: 2px solid var(--line); background: var(--panel); color: #fff; box-shadow: 0 0 0 2px var(--k), 3px 3px 0 2px var(--k); }
+.wr-cw-arrow:disabled { opacity: .35; cursor: default; }
+.wr-cw-days { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding: 4px; }
+.wr-cw-day { font: inherit; font-size: 10px; color: #fff; text-align: center; min-width: 0; padding: 2px 2px 3px; background: var(--panel); border: 2px solid var(--line); border-top: 5px solid var(--zone); box-shadow: 0 0 0 2px var(--k), 3px 3px 0 2px var(--k); display: flex; flex-direction: column; align-items: center; gap: 2px; font-variant-numeric: tabular-nums; }
+button.wr-cw-day { cursor: pointer; }
+button.wr-cw-day:active { translate: 3px 3px; box-shadow: 0 0 0 2px var(--k); }
+.wr-cw-day.is-today { outline: 3px solid var(--gold); outline-offset: 2px; }
+.wr-cw-hd { display: flex; align-items: baseline; justify-content: center; gap: 4px; line-height: 1.1; }
+.wr-cw-dow { color: var(--muted); }
+.wr-cw-n { font-size: 13px; line-height: 1.1; color: var(--gold); }
+.wr-cw-sess { align-self: stretch; margin: 1px 3px 0; padding: 2px; font-size: 11px; line-height: 1.2; color: var(--k); background: var(--zone); box-shadow: 0 0 0 2px var(--k); }
+.wr-cw-day.is-pre .wr-cw-sess { font-size: 10px; color: var(--muted); background: none; box-shadow: none; }
+.wr-cw-p { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 1px; padding-top: 2px; border-top: 2px solid var(--panel2); }
+.wr-cw-art { height: 26px; display: flex; align-items: flex-end; justify-content: center; }
+.wr-cw-head { display: block; image-rendering: pixelated; }
+.wr-cw-tag { align-self: stretch; text-align: center; color: var(--k); font-size: 9px; line-height: 1.2; }
+.wr-cw-tag.p1 { background: var(--p1); color: #fff; } .wr-cw-tag.p2 { background: var(--p2); }
+.wr-cw-line { display: flex; align-self: stretch; max-width: 100%; margin-top: 2px; white-space: nowrap; box-shadow: 0 0 0 1px var(--k); font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 12px; font-weight: 600; line-height: 1.3; letter-spacing: -.02em; -webkit-font-smoothing: antialiased; }
+.wr-cw-time, .wr-cw-pace { padding: 0 3px; color: var(--k); font-variant-numeric: tabular-nums; }
+.wr-cw-day { overflow: hidden; }
+.wr-cw-time { background: #fff; }
+.wr-cw-time.is-hit { background: #58c858; }
+.wr-cw-pace { background: var(--sky); flex: 1; text-align: center; }
+.wr-cw-line > .wr-cw-time { flex: none; }
+.wr-cw-line small { font-size: 9px; font-weight: 500; letter-spacing: -.04em; margin-left: 1px; }
+.wr-cw-p.is-empty > .wr-cw-pace { padding: 0; background: none; color: var(--muted); font-weight: 400; margin-top: 2px; font-family: 'IBM Plex Mono', ui-monospace, monospace; }
+@media (max-width: 420px) {
+  .wr-cw-days { gap: 6px; padding: 4px 2px; }
+  .wr-cw-day { padding: 2px 1px 3px; }
+  .wr-cw-line { font-size: 11px; letter-spacing: -.03em; }
+  .wr-cw-time, .wr-cw-pace { padding: 0 1px; }
+  .wr-cw-line small { font-size: 8px; margin-left: 0; }
+}
+@media (max-width: 350px) { .wr-cw-line { font-size: 9px; } .wr-cw-line small { font-size: 7px; } }
+@media (max-width: 420px) {
+  .wr { gap: 18px; }
+  .wr-tabs { margin-top: -6px; }
+  #wr-cal-weeks { gap: 8px; }
+  .wr-cw-nav span { font-size: 13px; }
+  .wr-cw-arrow { width: 40px; min-height: 32px; }
+}
+.wr-cw-more { width: 100%; display: flex; justify-content: center; margin-top: 2px; }
+.wr-cw-recap .wr-cw-sess { background: var(--gold); }
+.wr-cw-sum { align-self: stretch; display: flex; justify-content: space-between; gap: 2px; padding: 0 3px; font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 12px; font-weight: 600; line-height: 1.35; font-variant-numeric: tabular-nums; }
+.wr-cw-sum span { color: var(--muted); font-weight: 500; }
+@media (max-width: 420px) { .wr-cw-sum { font-size: 11px; padding: 0 1px; } }
+.wr-cw-more .wr-cw-line { flex: 1; margin-top: 0; opacity: .9; }
+.wr-hud { right: 64px; }
+.wr-rf-btn { position: absolute; top: 14px; right: 12px; z-index: 4; width: 40px; height: 40px; display: grid; place-items: center; cursor: pointer; border: 2px solid var(--line); background: var(--panel); color: #fff; box-shadow: 0 0 0 2px var(--k), 3px 3px 0 2px var(--k); padding: 0; }
+.wr-rf-btn svg { width: 20px; height: 20px; shape-rendering: crispEdges; }
+.wr-rf-btn:active { translate: 3px 3px; box-shadow: 0 0 0 2px var(--k); }
+.wr[data-rf="pulling"] .wr-rf-btn, .wr[data-rf="updating"] .wr-rf-btn { background: var(--gold); color: var(--k); cursor: progress; }
+.wr[data-rf="error"] .wr-rf-btn { background: var(--red); }
+.wr-rf-pulse { position: absolute; left: 0; right: 0; top: 0; height: 10px; z-index: 5; background: var(--k); overflow: hidden; display: none; }
+.wr-rf-pulse::after { content: ""; position: absolute; top: 0; bottom: 0; width: 34%; background: var(--gold); box-shadow: 0 0 6px 1px var(--gold); animation: wr-rf-sweep 1.4s steps(28) infinite; }
+.wr[data-rf="updating"] .wr-rf-pulse::after { background: #fff; box-shadow: 0 0 6px 1px #fff; }
+.wr[data-rf="pulling"] .wr-rf-pulse, .wr[data-rf="updating"] .wr-rf-pulse { display: block; }
+@keyframes wr-rf-sweep { from { left: -34%; } to { left: 100%; } }
+.wr-rf-banner { margin: 0; font-size: 10px; color: var(--gold); background: var(--k); padding: 4px 8px; box-shadow: 0 0 0 2px var(--k), 4px 4px 0 2px var(--k); }
+.wr[data-rf="updating"] .wr-rf-banner { color: #fff; }
+.wr[data-rf="error"] .wr-rf-banner { color: #fff; background: var(--p1); }
+.wr-rf-dots::after { content: ""; animation: wr-rf-dots 1.2s steps(4) infinite; }
+@keyframes wr-rf-dots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
+@media (prefers-reduced-motion: reduce) { .wr-rf-pulse::after { animation: none; left: 0; width: 100%; } .wr-rf-dots::after { animation: none; content: "..."; } }
+.wr-pop { width: min(620px, calc(100vw - 16px)); max-width: none; max-height: calc(100dvh - 24px); padding: 0; border: 3px solid var(--line); background: var(--sky2); box-shadow: 0 0 0 3px var(--k), 4px 4px 0 3px var(--k); overflow: auto; overscroll-behavior: contain; }
+.wr-pop::backdrop { background: rgba(26, 18, 32, .6); }
+.wr-pop-in { display: flex; flex-direction: column; gap: 16px; padding: 12px 10px 18px; }
+.wr-pop-close { font: inherit; font-size: 15px; width: 36px; min-height: 32px; cursor: pointer; border: 2px solid #fff; background: var(--gold); color: var(--k); box-shadow: 0 0 0 2px var(--k), 3px 3px 0 2px var(--k); }
+.wr-goal { background: var(--panel); border: 3px solid var(--line); box-shadow: 0 0 0 3px var(--k), 4px 4px 0 3px var(--k); padding: 12px; display: flex; flex-direction: column; gap: 10px; margin: 0 4px; }
+.wr-goal-t { font-size: 15px; line-height: 1.4; color: var(--gold); }
+.wr-goal-z { align-self: flex-start; font-size: 10px; padding: 0 6px; color: var(--k); background: var(--zone); box-shadow: 0 0 0 2px var(--k); }
+.wr-goal-x { font-size: 10px; color: var(--muted); }
+.wr-goal-ps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.wr-goal-p { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; font-variant-numeric: tabular-nums; }
+.wr-goal-p b { font-weight: normal; color: #fff; }
+.wr-goal-p i { font-style: normal; }
+.wr-goal-p .is-hit { color: #58c858; } .wr-goal-p .is-miss { color: var(--red); }
+@media (max-width: 420px) { .wr-tiles { gap: 14px; } .wr-sp-a { right: 100px; } .wr-sp-b { right: 54px; } }
 
 </style>
 
-<div class="wr">
+<div class="wr" data-rf="idle">
   <header id="wr-top" class="wr-top">
+    <div class="wr-rf-pulse" aria-hidden="true"></div>
+    <button type="button" class="wr-rf-btn" id="wr-rf-btn" aria-label="Refresh Garmin data"><svg viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><rect x="5" y="2" width="6" height="2"/><rect x="3" y="4" width="2" height="2"/><rect x="2" y="6" width="2" height="4"/><rect x="3" y="10" width="2" height="2"/><rect x="5" y="12" width="6" height="2"/><rect x="11" y="10" width="2" height="2"/><rect x="10" y="1" width="2" height="2"/><rect x="11" y="3" width="3" height="2"/><rect x="12" y="5" width="2" height="2"/><rect x="10" y="5" width="2" height="1"/></svg></button>
     <div class="wr-world wr-world-hero" aria-hidden="true">
       <i class="wr-l wr-l-clouds"></i><i class="wr-l wr-l-far"></i><i class="wr-l wr-l-near"></i><i class="wr-l wr-l-ground"></i>
       <i class="wr-sp p2 walk wr-sp-a"></i><i class="wr-sp p1 walk wr-sp-b"></i>
     </div>
     <div class="wr-hud">
-      <h1 class="wr-title">L7 Days Fitness Check In</h1>
-      <p class="wr-dates" data-draw="t-range" data-source="week" data-field="range_label" data-row="0">—</p>
+      <h1 class="wr-title" id="wr-title">Training Calendar</h1>
+      <p class="wr-dates" id="wr-perf-dates" data-draw="t-range" data-source="week" data-field="range_label" data-row="0" hidden>—</p>
+      <p class="wr-dates" id="wr-cal-dates" data-draw="cal-range" data-source="plan">—</p>
+      <p class="wr-rf-banner" id="wr-rf-banner" role="status" hidden></p>
     </div>
   </header>
+
+  <div class="wr-seg wr-tabs" role="group" aria-label="Page">
+    <button type="button" data-tab="cal" aria-pressed="true">Calendar</button>
+    <button type="button" data-tab="perf" aria-pressed="false">Details</button>
+  </div>
+
+  <div class="wr-view" id="wr-perf" hidden>
 
   <div class="wr-tiles" id="wr-tiles">
     <div class="wr-tile" id="tile-sleep">
@@ -317,6 +428,28 @@ window.dash = (function () {
       </table>
     </div>
   </section>
+  </div>
+
+  <div class="wr-view" id="wr-cal">
+    <div id="wr-cal-weeks" data-draw="cal" data-source="plan">—</div>
+  </div>
+
+  <dialog class="wr-pop" id="wr-pop" aria-labelledby="wr-pop-t">
+    <div class="wr-pop-in">
+      <div class="wr-head">
+        <h2 class="wr-h2" id="wr-pop-t">—</h2>
+        <button type="button" class="wr-pop-close" id="wr-pop-close" aria-label="Close">✕</button>
+      </div>
+      <div class="wr-goal" id="wr-pop-goal" data-draw="pop-goal" data-source="plan"></div>
+      <section>
+        <div class="wr-head">
+          <h2 class="wr-h2">Activities</h2>
+          <div class="wr-seg" role="group" aria-label="Person" data-draw="act-who" data-source="days"></div>
+        </div>
+        <div data-draw="pop-acts" data-source="plan_activities"></div>
+      </section>
+    </div>
+  </dialog>
 </div>
 
 <script>
@@ -610,7 +743,7 @@ dash.draw('act-who', (el) => {
     b.type = 'button';
     b.textContent = p;
     b.setAttribute('aria-pressed', String(p === who));
-    b.addEventListener('click', () => { window.wr.actWho = p; dash.draw('act-who'); dash.draw('acts'); });
+    b.addEventListener('click', () => { window.wr.actWho = p; dash.draw('act-who'); dash.draw('acts'); dash.draw('pop-acts'); });
     el.appendChild(b);
   });
 });
@@ -645,66 +778,133 @@ dash.draw('table', (tb) => {
 </script>
 
 <script>
-// Heart rate for each minute of one activity, over its zone bands.
+// Heart rate for each minute of one activity, over its zone bands. Rides add mph on a right axis.
+// Dark shades of Garmin's Z1-Z5 colors, opaque so they don't muddy on navy.
+const WR_ZONE_SHADES = ['#34364a', '#1f3a7a', '#24503a', '#5c3418', '#5a1c22'];
+const WR_ZONE_INKS = ['#a8a8a8', '#4888f8', '#58c858', '#f88830', '#e23a33'];
+// Redraws each chart at its wrap's width, so the pixel font stays 1:1.
+const wrHrRO = new ResizeObserver((entries) => {
+  entries.forEach((e) => {
+    if (!e.target.isConnected) { wrHrRO.unobserve(e.target); return; }
+    e.target.wrDraw(Math.floor(e.contentRect.width) - 4);
+  });
+});
+
 function wrHrChart(r, hrByActivity, zones, mk) {
   const wrap = mk('div', 'wr-hrchart');
-  wrap.appendChild(mk('div', 'wr-k', 'Heart rate by minute'));
+  const title = mk('div', 'wr-k', 'Heart rate bpm by minute');
+  wrap.appendChild(title);
   const rows = hrByActivity ? (hrByActivity.get(String(r.activity_id)) || []) : null;
   if (!rows || !rows.length) {
     wrap.appendChild(mk('div', 'wr-hr', rows ? 'No heart-rate minutes for this activity.' : 'Loading heart rate…'));
     return wrap;
   }
-  const W = 320, H = 150, m = {t: 8, r: 8, b: 20, l: 28};
+  const isRide = /cycl|bik|ride|spin/i.test(r.activity_type || '');
+  const mphs = isRide ? rows.map((h) => h.speed_mph).filter((v) => v != null) : [];
+  const hasMph = mphs.length > 0;
+  if (hasMph) {
+    title.replaceChildren(mk('span', 'wr-hr-k', 'Heart rate bpm'), mk('span', null, ' + '), mk('span', 'wr-mph-k', 'mph'), mk('span', null, ' by minute'));
+  }
   const lastMinute = d3.max(rows, (h) => h.minute);
-  const byMinute = new Map(rows.map((h) => [h.minute, h.heart_rate]));
-  const points = d3.range(0, lastMinute + 1).map((mi) => ({minute: mi, hr: byMinute.has(mi || 1) ? byMinute.get(mi || 1) : null}));
+  const byMinute = new Map(rows.map((h) => [h.minute, h]));
+  const points = d3.range(1, lastMinute + 1).map((mi) => {
+    const h = byMinute.get(mi);
+    return {minute: mi, hr: h ? h.heart_rate : null, mph: h ? h.speed_mph : null};
+  });
+  const hrs = rows.map((h) => h.heart_rate).filter((v) => v != null);
+  const hrMin = d3.min(hrs), hrMax = d3.max(hrs);
   const floors = [1, 2, 3, 4, 5].map((z) => r['zone' + z + '_floor_bpm']);
   const hasFloors = floors.every((f) => f != null);
-  const hrs = rows.map((h) => h.heart_rate).filter((v) => v != null);
-  const lo = Math.min(d3.min(hrs), hasFloors ? floors[0] : Infinity) - 6;
-  const hi = Math.max(d3.max(hrs), hasFloors ? floors[3] : -Infinity) + 6;
-  const x = d3.scaleLinear([0, lastMinute], [m.l, W - m.r]);
-  const y = d3.scaleLinear([lo, hi], [H - m.b, m.t]);
-  const svg = d3.create('svg').attr('viewBox', '0 0 ' + W + ' ' + H).attr('role', 'img')
-    .attr('aria-label', 'Heart rate by minute for ' + lastMinute + ' minutes, from ' + d3.min(hrs) + ' to ' + d3.max(hrs) + ' bpm');
-  if (hasFloors) {
-    const edges = [lo].concat(floors, [hi]);
-    zones.forEach(([, , c], i) => {
-      const bottom = Math.max(edges[i], lo), top = Math.min(edges[i + 1], hi);
-      if (top <= bottom) return;
-      svg.append('rect').attr('x', m.l).attr('width', W - m.l - m.r).attr('y', y(top)).attr('height', y(bottom) - y(top)).attr('fill', c).attr('opacity', 0.32);
+  // Four equal steps on both axes, so every gridline carries a bpm and an mph label.
+  const STEPS = 4;
+  const hrLo = Math.floor((hrMin - 3) / 10) * 10;
+  const hrStep = Math.ceil((hrMax + 3 - hrLo) / STEPS / 5) * 5;
+  const hrHi = hrLo + STEPS * hrStep;
+  const mphStep = hasMph ? ([2, 3, 4, 5, 6, 8, 10, 15].find((st) => STEPS * st >= d3.max(mphs)) || 15) : 0;
+  const label = 'Heart rate by minute for ' + lastMinute + ' minutes, from ' + hrMin + ' to ' + hrMax + ' bpm' +
+    (hasMph ? ', and speed from ' + d3.min(mphs) + ' to ' + d3.max(mphs) + ' mph' : '');
+  let drawnW = 0;
+
+  wrap.wrDraw = (W) => {
+    if (W < 120 || W === drawnW) return;
+    drawnW = W;
+    const m = {l: 24, r: hasMph ? 22 : 8};
+    const top = 8, bottom = 120, H = 136;
+    const fx0 = m.l, fx1 = W - m.r;
+    const x = d3.scaleLinear([0, lastMinute], [fx0 + 1, fx1 - 1]);
+    const y = d3.scaleLinear([hrLo, hrHi], [bottom - 1, top + 1]);
+    const y2 = d3.scaleLinear([0, STEPS * mphStep], [bottom - 1, top + 1]);
+    const svg = d3.create('svg').attr('viewBox', '0 0 ' + W + ' ' + H).attr('role', 'img').attr('aria-label', label)
+      .style('width', (W + 4) + 'px');
+    const rect = (rx, ry, rw, rh, fill) => svg.append('rect').attr('x', rx).attr('y', ry).attr('width', rw).attr('height', rh)
+      .attr('fill', fill).attr('shape-rendering', 'crispEdges');
+    const text = (tx, ty, s, anchor, cls, fill) => {
+      const el = svg.append('text').attr('x', Math.round(tx)).attr('y', Math.round(ty)).attr('text-anchor', anchor).text(s);
+      if (cls) el.attr('class', cls);
+      if (fill) el.style('fill', fill);
+    };
+    const drawLine = (key, ys, ink) => {
+      const line = d3.line().defined((p) => p[key] != null).x((p) => x(p.minute - 0.5)).y((p) => ys(p[key])).curve(d3.curveMonotoneX);
+      [['#1a1220', 4.5], [ink, 2]].forEach(([c, w]) => svg.append('path').datum(points).attr('d', line)
+        .attr('fill', 'none').attr('stroke', c).attr('stroke-width', w).attr('stroke-linejoin', 'round').attr('stroke-linecap', 'round'));
+    };
+
+    rect(fx0, top, fx1 - fx0, bottom - top, '#1a1220');
+    rect(fx0 + 1, top + 1, fx1 - fx0 - 2, bottom - top - 2, '#20264f');
+    const zoneTags = [];
+    // Zone shades, with a thin strip in Garmin's own color and the zone name at the left edge.
+    if (hasFloors) {
+      const edges = floors.concat([Infinity]);
+      WR_ZONE_SHADES.forEach((c, i) => {
+        const y0 = Math.max(top + 1, Math.round(y(Math.min(edges[i + 1], hrHi))));
+        const y1 = Math.min(bottom - 1, Math.round(y(Math.max(edges[i], hrLo))));
+        if (y1 <= y0) return;
+        rect(fx0 + 1, y0, fx1 - fx0 - 2, y1 - y0, c);
+        rect(fx0 + 1, y0, 3, y1 - y0, WR_ZONE_INKS[i]);
+        if (y1 - y0 >= 11) zoneTags.push([y0, i]);
+      });
+    }
+    d3.range(1, STEPS).forEach((k) => rect(fx0 + 1, Math.round(y(hrLo + k * hrStep)), fx1 - fx0 - 2, 1, '#454e8c'));
+    if (hasMph) drawLine('mph', y2, '#f8d838');
+    drawLine('hr', y, '#ffffff');
+    // Zone names sit on dark tags above the lines, so a line never hides them.
+    zoneTags.forEach(([y0, i]) => {
+      rect(fx0 + 5, y0 + 1, 16, 11, '#1a1220');
+      text(fx0 + 7, y0 + 10, 'Z' + (i + 1), 'start', 'wr-zone-t', WR_ZONE_INKS[i]);
     });
-    floors.forEach((f, i) => {
-      if (f <= lo || f >= hi) return;
-      svg.append('text').attr('x', m.l - 4).attr('y', y(f) + 3).attr('text-anchor', 'end').text(f);
-      svg.append('text').attr('x', W - m.r - 3).attr('y', y(f) - 3).attr('text-anchor', 'end').text('Z' + (i + 1));
+
+    d3.range(0, STEPS + 1).forEach((k) => {
+      const ty = Math.max(top + 7, Math.min(bottom, y(hrLo + k * hrStep) + 4));
+      text(fx0 - 4, ty, hrLo + k * hrStep, 'end', 'wr-hr-t');
+      if (hasMph) text(fx1 + 4, ty, k * mphStep, 'start', 'wr-mph-t');
     });
-  } else {
-    y.ticks(4).forEach((t) => svg.append('text').attr('x', m.l - 4).attr('y', y(t) + 3).attr('text-anchor', 'end').text(t));
-  }
-  x.ticks(Math.min(6, lastMinute)).filter(Number.isInteger).forEach((t) => {
-    svg.append('text').attr('x', x(t)).attr('y', H - 6).attr('text-anchor', 'middle').text(t === 0 ? '0 min' : t);
-  });
-  const line = d3.line().defined((p) => p.hr != null).x((p) => x(p.minute)).y((p) => y(p.hr)).curve(d3.curveStepBefore);
-  svg.append('path').datum(points).attr('d', line).attr('fill', 'none').attr('stroke', '#1a1220').attr('stroke-width', 5).attr('stroke-linejoin', 'miter');
-  svg.append('path').datum(points).attr('d', line).attr('fill', 'none').attr('stroke', '#ffffff').attr('stroke-width', 2.5).attr('stroke-linejoin', 'miter');
-  wrap.appendChild(svg.node());
+    x.ticks(4).filter((t) => Number.isInteger(t) && t > 0).forEach((t) => {
+      const half = String(t).length * 3;
+      text(Math.max(fx0 + half, Math.min(W - 2 - half, x(t - 0.5))), H - 5, t, 'middle');
+    });
+    const old = wrap.querySelector('svg');
+    if (old) old.replaceWith(svg.node()); else wrap.appendChild(svg.node());
+  };
+  wrHrRO.observe(wrap);
   return wrap;
 }
 </script>
 <script>
-dash.draw('acts', (el) => {
-  const s = dash.data('activities');
+// One person's activity cards, each with its heart rate by minute.
+// Heart rate zones in Garmin's colors: gray, blue, green, orange, red.
+const WR_ZONES = [['Below Z1', 'below_zone1_minutes', '#7078a8'], ['Z1', 'zone1_minutes', '#a8a8a8'], ['Z2', 'zone2_minutes', '#4888f8'], ['Z3', 'zone3_minutes', '#58c858'], ['Z4', 'zone4_minutes', '#f88830'], ['Z5', 'zone5_minutes', '#e23a33']];
+
+function wrActivities(el, source, hrSource, idxKey, keep, emptyText) {
+  const s = source;
   if (s.status !== 'ok') { el.textContent = s.status === 'error' ? 'Activities failed to load.' : '—'; return; }
+  el.querySelectorAll('.wr-hrchart').forEach((c) => wrHrRO.unobserve(c));
   el.replaceChildren();
   const actInfo = window.wrActWho();
   const actWho = actInfo.who;
   const actP = Math.max(0, actInfo.people.indexOf(actWho));
-  const rows = s.data.filter((r) => !actWho || r.first_name === actWho);
-  if (!rows.length) { el.textContent = 'No activities this week.'; return; }
+  const rows = s.data.filter((r) => keep(r) && (!actWho || r.first_name === actWho));
+  if (!rows.length) { el.textContent = emptyText; return; }
   const unit = window.wr.unit;
-  const colors = dash.colors;
-  const hrSource = dash.data('activity_hr') || {status: 'loading'};
   const hrByActivity = hrSource.status === 'ok' ? d3.group(hrSource.data, (h) => String(h.activity_id)) : null;
   const nav = document.createElement('div');
   nav.className = 'wr-nav';
@@ -749,7 +949,7 @@ dash.draw('acts', (el) => {
     kpi('Max HR', 'max_hr', String(r.max_hr), 'bpm');
     kpi('Min HR', 'min_hr', String(r.min_hr), 'bpm');
     card.appendChild(kpis);
-    const zones = [['Below Z1', 'below_zone1_minutes', '#7078a8'], ['Z1', 'zone1_minutes', '#9890b8'], ['Z2', 'zone2_minutes', '#4888f8'], ['Z3', 'zone3_minutes', '#58c858'], ['Z4', 'zone4_minutes', '#f8b838'], ['Z5', 'zone5_minutes', '#e23a33']];
+    const zones = WR_ZONES;
     const zwrap = mk('div');
     zwrap.appendChild(mk('div', 'wr-k', 'Minutes by HR zone'));
     const bar = mk('div', 'wr-zbar');
@@ -759,15 +959,6 @@ dash.draw('acts', (el) => {
     const total = d3.sum(zones, ([, f]) => r[f] || 0) || 1;
     zones.forEach(([, f, c]) => { const seg = mk('div'); seg.style.width = ((r[f] || 0) / total * 100) + '%'; seg.style.background = c; bar.appendChild(seg); });
     zwrap.appendChild(bar);
-    const zl = mk('div', 'wr-zlist');
-    zl.style.marginTop = '8px';
-    zones.forEach(([n, f]) => {
-      const c = mk('div');
-      c.appendChild(mk('span', null, n));
-      c.appendChild(mark(mk('b', null, String(r[f])), f, r.activity_id));
-      zl.appendChild(c);
-    });
-    zwrap.appendChild(zl);
     card.appendChild(zwrap);
     card.appendChild(wrHrChart(r, hrByActivity, zones, mk));
     track.appendChild(card);
@@ -775,24 +966,424 @@ dash.draw('acts', (el) => {
   el.append(nav, track);
   const n = rows.length;
   const setIdx = (i) => {
-    window.wr.act = Math.max(0, Math.min(n - 1, i));
-    count.textContent = (window.wr.act + 1) + ' / ' + n;
-    prev.disabled = window.wr.act === 0;
-    next.disabled = window.wr.act === n - 1;
+    window.wr[idxKey] = Math.max(0, Math.min(n - 1, i));
+    count.textContent = (window.wr[idxKey] + 1) + ' / ' + n;
+    prev.disabled = window.wr[idxKey] === 0;
+    next.disabled = window.wr[idxKey] === n - 1;
   };
   const go = (i) => {
     setIdx(i);
-    track.scrollTo({left: window.wr.act * (track.clientWidth + parseFloat(getComputedStyle(track).columnGap || 0)), behavior: window.wrFmt.reduced() ? 'auto' : 'smooth'});
+    track.scrollTo({left: window.wr[idxKey] * (track.clientWidth + parseFloat(getComputedStyle(track).columnGap || 0)), behavior: window.wrFmt.reduced() ? 'auto' : 'smooth'});
   };
-  prev.addEventListener('click', () => go(window.wr.act - 1));
-  next.addEventListener('click', () => go(window.wr.act + 1));
+  prev.addEventListener('click', () => go(window.wr[idxKey] - 1));
+  next.addEventListener('click', () => go(window.wr[idxKey] + 1));
   track.addEventListener('scroll', () => {
     const step = track.clientWidth + parseFloat(getComputedStyle(track).columnGap || 0);
     if (step > 0) setIdx(Math.round(track.scrollLeft / step));
   }, {passive: true});
-  setIdx(Math.min(window.wr.act, n - 1));
-  requestAnimationFrame(() => { const step = track.clientWidth + parseFloat(getComputedStyle(track).columnGap || 0); track.scrollLeft = window.wr.act * step; });
+  setIdx(Math.min(window.wr[idxKey] || 0, n - 1));
+  requestAnimationFrame(() => { const step = track.clientWidth + parseFloat(getComputedStyle(track).columnGap || 0); track.scrollLeft = window.wr[idxKey] * step; });
+}
+
+dash.draw('acts', (el) => {
+  wrActivities(el, dash.data('activities'), dash.data('activity_hr'), 'act', () => true, 'No activities this week.');
 });
+</script>
+<script>
+// Calendar: the plan by day, against what each person did.
+window.wrCal = {
+  sports: {run: /run|jog/i, swim: /swim/i, bike: /cycl|bik|ride|spin/i, mobility: /yoga|mobility|stretch|pilates|breath/i},
+  labels: {run: 'Run', swim: 'Swim', bike: 'Bike', mobility: 'Rest'},
+  // Goal zone color, same as the Details tab.
+  zoneColor: (day) => (day.z2_percent != null ? WR_ZONES[2][2] : day.zone ? WR_ZONES[5][2] : 'var(--line)'),
+  today: () => d3.timeFormat('%Y-%m-%d')(new Date()),
+  date: (s) => d3.utcFormat('%a %b %-d')(d3.utcParse('%Y-%m-%d')(s)),
+  open: null
+};
+const wrMk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+function wrCalPeople() {
+  const people = window.wrActWho().people;
+  const plan = dash.data('plan');
+  if (people.length || plan.status !== 'ok') return people;
+  return Object.keys(plan.data.paces);
+}
+
+// What one person did on one plan day, and how it scores.
+function wrCalActual(day, name) {
+  const s = dash.data('plan_activities');
+  if (s.status !== 'ok') return null;
+  const done = s.data.filter((a) => a.day === day.day && a.first_name === name && window.wrCal.sports[day.sport].test(a.activity_type || ''));
+  if (!done.length) return {status: day.day < window.wrCal.today() ? 'miss' : null, text: day.day < window.wrCal.today() ? 'Missed' : null};
+  const minutes = d3.sum(done, (a) => a.duration_minutes || 0);
+  const z2Share = minutes ? Math.round(d3.sum(done, (a) => a.zone2_minutes || 0) / minutes * 100) : 0;
+  const withHr = done.filter((a) => a.avg_hr != null);
+  const avgHr = withHr.length ? Math.round(d3.sum(withHr, (a) => a.avg_hr * (a.duration_minutes || 0)) / (d3.sum(withHr, (a) => a.duration_minutes || 0) || 1)) : null;
+  let text = Math.round(minutes) + ' min';
+  if (day.z2_percent != null) text += ' · ' + z2Share + '% Z2';
+  else if (day.test && avgHr != null) text += ' · avg ' + avgHr + ' bpm';
+  const hit = minutes >= day.minutes && (day.z2_percent == null || z2Share >= day.z2_percent);
+  if (hit) return {status: 'hit', text};
+  return {status: day.day < window.wrCal.today() ? 'miss' : null, text};
+}
+
+dash.draw('cal-range', (el) => {
+  const s = dash.data('plan');
+  if (s.status !== 'ok') { el.textContent = '—'; return; }
+  const days = s.data.days;
+  const last = d3.utcParse('%Y-%m-%d')(days[days.length - 1].day);
+  el.textContent = d3.utcFormat('%a %b %-d')(d3.utcParse('%Y-%m-%d')(days[0].day)) + ' to ' + d3.utcFormat('%a %b %-d, %Y')(last);
+});
+
+// Each person's head by how hard the day's workout was.
+const WR_HEADS = {"Josh": {"chill": {"src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABkAAAAaCAYAAABCfffNAAABvElEQVR42mNgIBFICSn8J1UPI6kGpP1jYJjFhFv+2bsHjDgtkRJS+H9OSQSvBeIeFgRdLT1tC4ZFjDAL5nFxMBhI8BA05MKLLzjVwRyBbhETqeFrIMHDcOHFF5L0MJHiC0Lg5Y4TDAwMDAxPs3xQ4peJHMNI9Q0TA5UBNt+wkGsYzDcGEjwM4qdPIywxNaW9T6geXOhxc/T0baxBxkIt18IsQI8blDghNe0jg52ymojMiqvsgqWCtH/UjQsLHg6GpG8/UMsubAofbathYGBgYJDzaiHLomfvHjCixMmqPgc4+8a1exiGPzWbAWFsd2c46fmRYYMEPwMDAwPDiQiIMIfFTYZLSh4YBSTWiIdZAPPJk0sXGGT0DBgYGiBiJz0/kuQbFnwWIIMnly4wWJ3CEWSbUINXzqvlP7JvWIixQEbPAGqAAYr4nwN3GFgcVOCOWDVhC8OTSxcI14xNKXIMDAwMDAlBcUQHR18SxIcTXmCvHSkuVp5cusAQVuDDEFbgg7P6ZUJPbnVzHpFkAQxYVWzBagFGcCEHGyx/UGoBzuB69u4BI77MR4oFOH2CqxSAJk+CTSCKLCG2nYUOAF2KxJt7BuSRAAAAAElFTkSuQmCC", "w": 25, "h": 26}, "sweat": {"src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACYAAAAbCAYAAAAQ2f3dAAACOklEQVR42s2XPUvkQBjH/xPyCSJYxGNJjisOkcNCOLhCrg5bbWEZljsLG8FCDg8WC1k4K7G40kLCVRZWkvoq8cBiCSIWhxuWNYhw+QQHc40TZpOZSSY7Bz4QMnmb58f/eZkJYNBcx6N4aeY6Ht27otQUnGUKKozHAIAwHhtRzjIVmm/vX2hoXMej7DDhn9SFBgCiwEeWp+R/CSCa22obGqYMr5CuWkwAre9UoXEdj558Waf8uTyuc8ZShR3l90kb6Q82O3i7/Bp3t/fFGcDMGAD2TybFuBwu1/How58xvv4SpwtpCwWgAGNjBsdf85AiOBm4NQ+UyMqAzA42O5VcyvKUsKNRVarARCHTMZFytQ1WlrA8lEotk2a1Ld1yqHSfNwJrstbxjq5vnmZUu755qkz84+xqrt2JzTdUVroqFe5u77G2sggA6PdCnJ5HWFtZRL8XFu+dnkf4vr9b+b4TDKX5xcSJAp9meUpsVh1LC760dEVwzBGzfg/cOJx5PokHWruTKPCp1aR0Re2AObw87Eod1wGplkBbJwdk1ThNRnj1brX2+0k8QCcYVhZtUcTseaFkQH9//ob98Q0m8QDTZISz4wts7HSl85dhWzVYPtHr7OjTEMePcoBGfcx0k5wmI2zsdHF52NWCqvQxFVyWp4TfLahsgM+YJqPi+sPehRJK5NfS+ZHQgdOBEvm1dH8ksjwlfP8ShW8r2daCEolC6vZFTeV/bgXKShPNIdss2qYSXaWiypYWfOH9f8GUe9pGyY9uAAAAAElFTkSuQmCC", "w": 38, "h": 27}, "cool": {"src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABkAAAAaCAYAAABCfffNAAABO0lEQVR42mNgIBFICSn8J1UPC6kG8HnNYGDYloFT3bN3DxjRxRiRLdBrOoHXAhsTAYKunualgWERI7EWEANgjkC3iImBDoCJWr5gYGBgOHLmAwMDAwND1rYbKPFLH59Q20BsvmGhhsENEeII9oqXtPcJzYNrz52fWIOMhdoWoMcN9eIESzyglF3P3j1gZKiz+A8vl6gIFCwMMMsubAqztt2AFxXkgGfvHjCyYDMQOUyRDYeVDA0R4ihBhFxwYisgWfBlKFwWE4oDvPUJugXo4FKdBXZxtNCY5qXxH9k3LMRagO4rbGDJlANYxRnRa0ZYuBNTQaEb/mlbBtbakSr5JCbHARLp27BXv0zoyQ1XuJNT7WINLuRgIxT+xFqAs4B89u4BI7GZj5AFOH2CqxSAJk+CTSCKLCG2nYUOAGe/nfKYEdI8AAAAAElFTkSuQmCC", "w": 25, "h": 26}}, "Sydney": {"chill": {"src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABsAAAAlCAYAAACzpJKIAAAC1UlEQVR42q2XP2gaURzHv2eP0CUItoRiRYxLRKQ4SJFYWtxEQoYORwkOpWTI4BAyZYgdUudSioNDWkoRKS4pRwndmqVwLRkkiAgpKhI1BhRuM1Cwg33nnffe+XL6W8Tz3X3u+/3+fH8AG+V2+UZ27hPsPLzdb+DhvVXDmM6gKcwFI5B2v6Fdi2dUAMCPN07DWAK3gjqsQO1+QwPFMyo+/IQJqlfb7jcsLXZYgaar8N0ImAYSKAvo4AXR6rJSoV5nAR2LBhG1NKBwG1A8oxogF8cxS0uLaSASDGtNI1q9HSnSeePPGPNlUgmnKVeTjXpV8YyKVMI5sxFov9NAZ9WyZqeD9yZWdXsqimlznrRMHTxZ0W7s9lR0eyrXWKJOnM5GbxkLQquJuhDzpUUeNRfHMSpkK0eDWcyNs2xkKdnKmbuPBaw3ryAlE2xlLIjV9EWDWNrIA2HbHqJCTDC7EH2+LIgBZgdUTANPdyZN9Gn/Pt9K7Xb5RmfV8q2Bs5SQkpIJdAZNQbRjGy+E+3+2SAh1iWFZOQ+EWDhT2bxKLHdXRN2iIHpVBmVul290uO1FJBjG4bYXr49atiGtkwN4k1nTtk4koM3oXQSCfgAtBIJ+bEavkZKiKJQUpKQoooEnAABvMov24zwA4BeiAICvD8aLrfIC/8esWm/lIqEV1Kp1AECtWte+669fnpfnslWzMRD0o1BSxotdxaiqUFLw8rlu9/t7h/402WTliJoZUSErLZOqSGgFAOB5FEbrJGxi/D39g/efv2Dv48FkvqS4IOgzIypkZQjynWTFU29fZQEA767ohw0tM1kZatlMZ8g185+XIe1uQNrdYB4w7pCWX166QV7uY80jYs0jIi/3sbx0g+SzdS4QqfX9b8yTjEiaY1zXkJUh9GpzCwJRM6tV61o3SnunWmfNCzJ04zSI5NUZNAVvMjuizRC2Tp5WB7jOoCnwnKF5YP8A8jO0CKXaNdsAAAAASUVORK5CYII=", "w": 24, "h": 33}, "sweat": {"src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACoAAAAhCAYAAACvBDmYAAACsElEQVR42tVXMWjbQBR9d3jI7EIHNxhbkxAlZChUFA+ZTcngwXQwwgWPnUopKYQMJtClZMrYKWTyaIrnDhlU8BCCMZpsY4IHD569qUv/9XyW5DtFKu4HYd3nJD+9/+79OyCnKBUrIfY9SsVKeOaHYZZgeR4gvcEUAOANppkxy/Mo5dfX/0kpS8VKSFdWGJhJKQHgpl7FYjVjeZCR9F6+D6UkMpIqwEz1mTWbuhXTYnSxmjG68mBUp2IMexA6FWN5/FEeUmFZAOxdnSAYT2A7Fpoff26NswDNngKSAA1HS7SargAXl7v4Pk8NlqfpQDJI27EEoOFoKea0mq64v+35sB0L3U45dUvlpn6mMgkgFnBUvnd1kgosT7OZMAEWldcFK8/hJn5GbFI548q8K5+mWzETPysVK2G3U4btWIIpddGY5OMWV1S3KqgdaNeXqqv6KXlgntitvvz6Oy6ksSPbsTYA0D3l5XITOFUG8jiqZb94Vt2ortEOP2mBENg4jUZFkl2p+4uCCVBiixgJxhO0Gx5cuwY/uAMAXF98AgCRIy0Cc3iDKd7ivXifSQPgJkZPxt331wCA4WgJP7jDh+43AEC74W3Md+0a2g0P88H5Vs61a+Y+qmP0APDq5XME44koPY3l/OPDfezzN/Vq+sOdidHbjiU0SotI/qVIAivHfHCu3aW4yVGD2JPZlX8B4PDoGIdHx1vPTj6/25BA0gdFgWe6G9dSsRKeugdoNV3c9nz0/TVobKq3cv0y1rupwuqRhJscNfr+WmhR1axOPD7cb7AYBzJKhlzX7LudMk7dgz9WA3Eva3MXSJ0uGCfDgqmHAkthT8TytQHIN2c/YkFGdSTjHb6sUbl301FDXSimIHeFUWdSQZI+F6sZK9cvQ9V65EXzz85MSX6nnjyT5qUF+hsunVAXeM7oOQAAAABJRU5ErkJggg==", "w": 38, "h": 30}, "cool": {"src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABsAAAAlCAYAAACzpJKIAAAB5klEQVR42rWXr47CQBDGZ5s+AMGQoMCQqioEAoGuRCF4gAvhGQjhGUifAHEKWYVAIBCoKkJIqGpypiHnUD1xN73tstPd7sKY0rLdX7+Zb/8BGES72clN3mMmnW8vNxj3uqU2aZYwKxhCtpdb8Wz5+fV7nbRKbRFeBWVVIBEy7DfgcLr/PxOACKWAjg4IgwfxKsUUUzV1dEF1ggI6rwahWhmQ1QGJaeNrJkvpctIq1dCt06nMEHyIBpKmkVeFrlMZQfa/DMSn09F9qRKmUFwoe4UpdN3pil+oSpmNOtemI/7DdGDMNI260xcAwO76gDDw9JRRoTLS7vqon8a6IULeAqMglbO+iWnEiYBcz0xNolKCEQYepFnC3Heky2qc2UJqLTE2EEyhUpmtksoND6p7FYRXVVLWbnZyf3WEca8L/uoI8WJgDJlF5ydQAUPQsN+AGMfM3/3hdC+NoTDwwF8dyZUa2ygHNc511NU2XGr/wKsSYVSK4+dU5tKaiR1SqmbRWQrarPcwnY/0piufq1G8GADe14nNeg8AAN/Rh3Tf7/CpodTpxnQ+KtTJ9vsOquLtbmN9meVL24JZdC5UiBCqRnVBZM3QjThedIAqEGl9/neaJSwMvFw2QxidPKvOyGmWMJ0ztA7sB1C1UKVSLTBjAAAAAElFTkSuQmCC", "w": 24, "h": 33}}};
+// Heads drawn smaller to keep the day cells short on a phone.
+const WR_HEAD_SCALE = 0.75;
+const WR_HOT_SHARE = 0.25;
+const WR_COOL_SHARE = 0.01;
+window.wrCal.page = null;
+
+function wrSportOf(type) {
+  if (/swim/i.test(type)) return 'swim';
+  if (/cycl|bik|ride|spin/i.test(type)) return 'bike';
+  if (/run|jog/i.test(type)) return 'run';
+  if (/walk|hik/i.test(type)) return 'walk';
+  return 'other';
+}
+
+// Week and plan activities together, once each.
+function wrCalAllActivities() {
+  const byId = new Map();
+  ['activities', 'plan_activities'].forEach((name) => {
+    const s = dash.data(name);
+    if (s.status === 'ok') s.data.forEach((a) => byId.set(a.activity_id, a));
+  });
+  return [...byId.values()];
+}
+
+// Whole Monday-to-Sunday weeks, from the first day with data to the plan's end.
+function wrCalDays(plan, firstDataDay) {
+  const parse = d3.utcParse('%Y-%m-%d');
+  const fmt = d3.utcFormat('%Y-%m-%d');
+  const byDay = new Map(plan.days.map((d) => [d.day, d]));
+  const first = firstDataDay < plan.days[0].day ? firstDataDay : plan.days[0].day;
+  const from = d3.utcMonday.floor(parse(first));
+  const lastPlanDay = parse(plan.days[plan.days.length - 1].day);
+  const to = d3.utcDay.offset(d3.utcMonday.ceil(d3.utcDay.offset(lastPlanDay, 1)), -1);
+  return d3.utcDays(from, d3.utcDay.offset(to, 1)).map((t) => byDay.get(fmt(t)) || {day: fmt(t), pre: true, early: fmt(t) < firstDataDay});
+}
+
+// The person's main workout: the plan's sport, or anything but a walk before the plan.
+function wrCalPick(day, name, acts) {
+  const mine = acts.filter((a) => a.day === day.day && a.first_name === name);
+  let fits = mine.filter((a) => window.wrCal.sports[day.sport] && window.wrCal.sports[day.sport].test(a.activity_type || ''));
+  if (day.pre) fits = mine.filter((a) => !['walk', 'other'].includes(wrSportOf(a.activity_type || '')));
+  fits.sort((a, b) => (b.duration_minutes || 0) - (a.duration_minutes || 0));
+  return fits[0] || null;
+}
+
+// Pace as [number, unit]: swim /100y, bike mph, run /mi. Null with no distance.
+function wrCalPace(a) {
+  const sport = wrSportOf(a.activity_type || '');
+  const mins = a.duration_minutes || 0;
+  const clock = (m) => Math.floor(m) + ':' + String(Math.round((m % 1) * 60) % 60).padStart(2, '0');
+  if (!mins || !a.distance_mi) return null;
+  if (sport === 'swim') return [clock(mins / (a.distance_km * 1093.613 / 100)), '/100y'];
+  if (sport === 'bike') return [(a.distance_mi / (mins / 60)).toFixed(1), 'mph'];
+  return [clock(mins / a.distance_mi), '/mi'];
+}
+
+// Time and pace on one line, like '39 3:24/100y'; time goes green once the goal's target is met.
+function wrCalNumbers(box, a, targetMinutes) {
+  const mins = Math.round(a.duration_minutes || 0);
+  const pace = wrCalPace(a);
+  const line = wrMk('span', 'wr-cw-line');
+  const time = wrMk('span', 'wr-cw-time', String(mins));
+  if (targetMinutes && mins >= targetMinutes) time.classList.add('is-hit');
+  line.appendChild(time);
+  // Units sit in small type so the line fits a phone.
+  let label = mins + ' min';
+  if (pace) {
+    const paceBox = wrMk('span', 'wr-cw-pace', pace[0]);
+    paceBox.appendChild(wrMk('small', null, pace[1]));
+    line.appendChild(paceBox);
+    label += ' at ' + pace[0] + ' ' + pace[1];
+  }
+  line.setAttribute('aria-label', label);
+  line.title = label;
+  box.appendChild(line);
+}
+
+// Every other run, bike or swim that day, in start order.
+function wrCalOthers(day, name, acts, goal) {
+  return acts.filter((a) => a.day === day.day && a.first_name === name && a !== goal && ['run', 'bike', 'swim'].includes(wrSportOf(a.activity_type || '')));
+}
+
+// One person's head and goal workout, with their other workouts below.
+function wrCalPerson(day, name, index, acts) {
+  const a = day.early ? null : wrCalPick(day, name, acts);
+  const others = day.early ? [] : wrCalOthers(day, name, acts, a);
+  const row = wrMk('div', 'wr-cw-p' + (a ? '' : ' is-empty'));
+  const art = wrMk('div', 'wr-cw-art');
+  const short = name === 'Sydney' ? 'Syd' : name;
+  row.append(art, wrMk('span', 'wr-cw-tag p' + (index % 2 + 1), short));
+  if (!a) row.appendChild(wrMk('span', 'wr-cw-pace', '—'));
+  if (a) {
+    const mins = a.duration_minutes || 1;
+    const hot = ((a.zone4_minutes || 0) + (a.zone5_minutes || 0)) / mins;
+    const warm = ((a.zone3_minutes || 0) + (a.zone4_minutes || 0) + (a.zone5_minutes || 0)) / mins;
+    let mood = 'chill';
+    if (hot > WR_HOT_SHARE) mood = 'sweat';
+    else if (warm < WR_COOL_SHARE) mood = 'cool';
+    const look = WR_HEADS[name] && WR_HEADS[name][mood];
+    if (look) {
+      const img = wrMk('img', 'wr-cw-head');
+      img.src = look.src;
+      img.width = Math.round(look.w * WR_HEAD_SCALE);
+      img.height = Math.round(look.h * WR_HEAD_SCALE);
+      img.alt = name + ', ' + {sweat: 'sweating', cool: 'cool down', chill: 'chill'}[mood];
+      art.appendChild(img);
+    }
+    wrCalNumbers(row, a, day.pre ? null : day.minutes);
+  }
+  others.forEach((o) => {
+    const more = wrMk('div', 'wr-cw-more');
+    wrCalNumbers(more, o, null);
+    row.appendChild(more);
+  });
+  return row;
+}
+
+// The week's total minutes per sport, one block per person.
+function wrCalRecap(page, people, acts) {
+  const shown = new Set(page.filter((d) => !d.early).map((d) => d.day));
+  const tile = wrMk('div', 'wr-cw-day wr-cw-recap');
+  tile.style.setProperty('--zone', 'var(--gold)');
+  tile.appendChild(wrMk('div', 'wr-cw-hd', 'Week'));
+  tile.appendChild(wrMk('span', 'wr-cw-sess', 'Minutes'));
+  people.forEach((p, i) => {
+    const box = wrMk('div', 'wr-cw-p');
+    box.appendChild(wrMk('span', 'wr-cw-tag p' + (i % 2 + 1), p === 'Sydney' ? 'Syd' : p));
+    ['swim', 'bike', 'run'].forEach((sport) => {
+      const mine = acts.filter((a) => shown.has(a.day) && a.first_name === p && wrSportOf(a.activity_type || '') === sport);
+      const minutes = Math.round(d3.sum(mine, (a) => a.duration_minutes || 0));
+      const line = wrMk('div', 'wr-cw-sum');
+      line.append(wrMk('span', null, window.wrCal.labels[sport]), String(minutes));
+      line.setAttribute('aria-label', p + ' ' + sport + ' ' + minutes + ' minutes this week');
+      box.appendChild(line);
+    });
+    tile.appendChild(box);
+  });
+  return tile;
+}
+
+dash.draw('cal', (el) => {
+  const s = dash.data('plan');
+  if (s.status !== 'ok') { el.textContent = s.status === 'error' ? 'Plan failed to load.' : '—'; return; }
+  el.replaceChildren();
+  const C = window.wrCal;
+  const today = C.today();
+  const people = wrCalPeople();
+  const acts = wrCalAllActivities();
+  const daysData = dash.data('days');
+  const firstDataDay = daysData.status === 'ok' && daysData.data.length ? d3.min(daysData.data, (d) => d.day) : s.data.days[0].day;
+  const days = wrCalDays(s.data, firstDataDay);
+
+  // Zone key on top, in Garmin colors.
+  const zoneKey = wrMk('div', 'wr-cal-legend');
+  WR_ZONES.slice(1).forEach(([name, , color]) => {
+    const item = wrMk('span');
+    const key = wrMk('span', 'wr-zkey');
+    key.style.background = color;
+    item.append(key, name);
+    zoneKey.appendChild(item);
+  });
+  el.appendChild(zoneKey);
+
+  // One whole week per page.
+  const pages = [];
+  for (let i = 0; i < days.length; i += 7) pages.push(days.slice(i, i + 7));
+  // Remember the week by its Monday, since the weeks shift once the data loads.
+  let at = pages.findIndex((p) => p[0].day === C.week);
+  if (at < 0) at = pages.findIndex((p) => p.some((d) => d.day === today));
+  if (at < 0) at = 0;
+  const page = pages[at];
+
+  const nav = wrMk('div', 'wr-cw-nav');
+  const back = wrMk('button', 'wr-cw-arrow', '‹');
+  const next = wrMk('button', 'wr-cw-arrow', '›');
+  back.type = 'button';
+  next.type = 'button';
+  back.setAttribute('aria-label', 'Earlier week');
+  next.setAttribute('aria-label', 'Later week');
+  back.disabled = at === 0;
+  next.disabled = at === pages.length - 1;
+  back.addEventListener('click', () => { C.week = pages[at - 1][0].day; dash.draw('cal'); });
+  next.addEventListener('click', () => { C.week = pages[at + 1][0].day; dash.draw('cal'); });
+  nav.append(back, wrMk('span', null, C.date(page[0].day) + ' – ' + C.date(page[page.length - 1].day)), next);
+  el.appendChild(nav);
+
+  // The week folded in half: Monday to Thursday on top, Friday to Sunday below.
+  [page.slice(0, 4), page.slice(4, 7)].forEach((half, row) => {
+    const grid = wrMk('div', 'wr-cw-days');
+    half.forEach((day) => {
+      const col = wrMk(day.pre ? 'div' : 'button', 'wr-cw-day' + (day.pre ? ' is-pre' : '') + (day.day === today ? ' is-today' : ''));
+      col.style.setProperty('--zone', day.pre ? 'var(--panel2)' : C.zoneColor(day));
+      // Weekday and date share one line.
+      const hd = wrMk('div', 'wr-cw-hd');
+      hd.append(wrMk('span', 'wr-cw-dow', d3.utcFormat('%a')(d3.utcParse('%Y-%m-%d')(day.day))), wrMk('span', 'wr-cw-n', String(Number(day.day.slice(8)))));
+      col.appendChild(hd);
+      col.appendChild(wrMk('span', 'wr-cw-sess', day.pre ? 'No plan' : day.test ? 'Test' : C.labels[day.sport] + ' ' + day.minutes + 'm'));
+      people.forEach((p, i) => col.appendChild(wrCalPerson(day, p, i, acts)));
+      if (!day.pre) {
+        col.type = 'button';
+        col.setAttribute('aria-label', C.date(day.day) + ', ' + day.session + ', ' + day.length);
+        col.addEventListener('click', () => wrCalOpen(day.day));
+      }
+      grid.appendChild(col);
+    });
+    // The bottom row's spare tile is the week's recap.
+    if (row === 1) grid.appendChild(wrCalRecap(page, people, acts));
+    el.appendChild(grid);
+  });
+});
+
+// The tapped day's goal, each person's target and result.
+dash.draw('pop-goal', (el) => {
+  const s = dash.data('plan');
+  const C = window.wrCal;
+  el.replaceChildren();
+  if (s.status !== 'ok' || !C.open) return;
+  const day = s.data.days.find((d) => d.day === C.open);
+  el.style.setProperty('--zone', C.zoneColor(day));
+  document.getElementById('wr-pop-t').textContent = C.date(day.day);
+  el.appendChild(wrMk('div', 'wr-goal-t', day.session + ' · ' + day.length));
+  if (day.zone) el.appendChild(wrMk('div', 'wr-goal-z', day.zone));
+  if (day.math) el.appendChild(wrMk('div', 'wr-goal-x', day.math));
+  if (day.extra) el.appendChild(wrMk('div', 'wr-goal-x', day.extra + ' · ' + day.extra_minutes + ' min'));
+  const zones = dash.data('zones');
+  const ps = wrMk('div', 'wr-goal-ps');
+  wrCalPeople().forEach((p, i) => {
+    const box = wrMk('div', 'wr-goal-p');
+    box.appendChild(wrMk('span', 'wr-tag p' + (i % 2 + 1), p));
+    const zone = zones.status === 'ok' ? zones.data.find((z) => z.first_name === p) : null;
+    if (day.z2_percent != null && zone) box.appendChild(wrMk('b', null, 'Z2 ' + zone.zone2_low_bpm + '-' + zone.zone2_high_bpm + ' bpm'));
+    if (day.sport === 'run' && !day.test && s.data.paces[p]) box.appendChild(wrMk('b', null, s.data.paces[p]));
+    const act = wrCalActual(day, p);
+    if (act && act.text) box.appendChild(wrMk('i', 'is-' + act.status, act.text));
+    ps.appendChild(box);
+  });
+  el.appendChild(ps);
+});
+
+dash.draw('pop-acts', (el) => {
+  const C = window.wrCal;
+  if (!C.open) { el.replaceChildren(); return; }
+  const empty = C.open > C.today() ? 'Not here yet.' : 'No activities this day.';
+  wrActivities(el, dash.data('plan_activities'), dash.data('plan_activity_hr'), 'calAct', (r) => r.day === C.open, empty);
+});
+
+function wrCalOpen(day) {
+  window.wrCal.open = day;
+  window.wr.calAct = 0;
+  const pop = document.getElementById('wr-pop');
+  pop.showModal();
+  pop.scrollTop = 0;
+  dash.draw('pop-goal');
+  dash.draw('act-who');
+  dash.draw('pop-acts');
+}
+document.getElementById('wr-pop-close').addEventListener('click', () => document.getElementById('wr-pop').close());
+document.getElementById('wr-pop').addEventListener('click', (e) => { if (e.target.id === 'wr-pop') e.target.close(); });
+document.getElementById('wr-pop').addEventListener('close', () => { window.wrCal.open = null; });
+
+// Tabs: Calendar is the plan, Details the week behind.
+function wrShowTab(tab) {
+  window.wr.tab = tab;
+  document.querySelectorAll('.wr [data-tab]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tab === tab)));
+  document.getElementById('wr-perf').hidden = tab !== 'perf';
+  document.getElementById('wr-cal').hidden = tab !== 'cal';
+  document.getElementById('wr-perf-dates').hidden = tab !== 'perf';
+  document.getElementById('wr-cal-dates').hidden = tab !== 'cal';
+  document.getElementById('wr-title').textContent = tab === 'cal' ? 'Training Calendar' : 'L7 Days Fitness Check In';
+  history.replaceState(null, '', tab === 'perf' ? '#details' : location.pathname + location.search);
+  if (tab === 'perf') { dash.draw('chart'); dash.draw('acts'); }
+}
+document.querySelectorAll('.wr [data-tab]').forEach((b) => b.addEventListener('click', () => wrShowTab(b.dataset.tab)));
+wrShowTab(location.hash === '#details' ? 'perf' : 'cal');
+</script>
+<script>
+// Refresh: pull Garmin through Supabase, reload once the page is rebuilt.
+{
+  const URL_REFRESH = 'https://biuytugpexjnfblmmpoa.supabase.co/functions/v1/garmin-refresh';
+  const TEXT = {pulling: 'Pulling Garmin data, ETA 1 min', updating: 'Updating page', error: 'Pull failed. Tap refresh to retry'};
+  const POLL_MS = 5000;
+  const GIVE_UP_MS = 8 * 60 * 1000;
+  const TRIES = 3;
+  const wrap = document.querySelector('.wr');
+  const banner = document.getElementById('wr-rf-banner');
+
+  function show(state) {
+    wrap.dataset.rf = state;
+    banner.hidden = state === 'idle';
+    banner.textContent = TEXT[state] || '';
+    banner.classList.toggle('wr-rf-dots', state === 'pulling' || state === 'updating');
+  }
+
+  // Try a call up to 3 times before giving up.
+  async function call(method) {
+    let lastError = null;
+    for (let i = 0; i < TRIES; i += 1) {
+      try {
+        const r = await fetch(URL_REFRESH, {method: method, cache: 'no-store'});
+        if (r.ok) return await r.json();
+        lastError = new Error('HTTP ' + r.status);
+      } catch (e) {
+        lastError = e;
+      }
+      await new Promise((done) => setTimeout(done, 1500));
+    }
+    throw lastError;
+  }
+
+  // Check every 5 seconds until the rebuild is live or fails.
+  function watch() {
+    const began = Date.now();
+    const tick = async () => {
+      let status = null;
+      try {
+        status = await call('GET');
+      } catch (e) {
+        show('error');
+        return;
+      }
+      if (status.phase === 'done') {
+        show('updating');
+        setTimeout(() => location.reload(), 1500);
+        return;
+      }
+      if (status.phase === 'failed' || Date.now() - began > GIVE_UP_MS) {
+        show('error');
+        return;
+      }
+      show(status.phase === 'updating' ? 'updating' : 'pulling');
+      setTimeout(tick, POLL_MS);
+    };
+    setTimeout(tick, POLL_MS);
+  }
+
+  document.getElementById('wr-rf-btn').addEventListener('click', async () => {
+    if (wrap.dataset.rf === 'pulling' || wrap.dataset.rf === 'updating') return;
+    show('pulling');
+    try {
+      await call('POST');
+    } catch (e) {
+      show('error');
+      return;
+    }
+    watch();
+  });
+}
 </script>
 <script>
 dash.load();
