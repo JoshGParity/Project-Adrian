@@ -258,7 +258,10 @@ button.wr-cw-day:active { translate: 3px 3px; box-shadow: 0 0 0 2px var(--k); }
 .wr-cw-hd { display: flex; align-items: baseline; justify-content: center; gap: 4px; line-height: 1.1; }
 .wr-cw-dow { color: var(--muted); }
 .wr-cw-n { font-size: 13px; line-height: 1.1; color: var(--gold); }
-.wr-cw-sess { align-self: stretch; margin: 1px 3px 0; padding: 2px; font-size: 11px; line-height: 1.2; color: var(--k); background: var(--zone); box-shadow: 0 0 0 2px var(--k); }
+.wr-cw-sess { align-self: stretch; margin: 1px 3px 0; padding: 2px; font-size: 11px; line-height: 1.2; color: var(--k); background: #fff; box-shadow: 0 0 0 2px var(--k); }
+.wr-cw-sess small { display: block; font-size: 10px; }
+.wr-cw-day.has-split { border-image: var(--zframe) 1; }
+.wr-cw-mv { align-self: stretch; margin: 1px 3px 0; font-size: 9px; line-height: 1.25; color: var(--muted); }
 .wr-cw-day.is-pre .wr-cw-sess { font-size: 10px; color: var(--muted); background: none; box-shadow: none; }
 .wr-cw-p { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 1px; padding-top: 2px; border-top: 2px solid var(--panel2); }
 .wr-cw-art { height: 26px; display: flex; align-items: flex-end; justify-content: center; }
@@ -993,9 +996,13 @@ dash.draw('acts', (el) => {
 // Calendar: the plan by day, against what each person did.
 window.wrCal = {
   sports: {run: /run|jog/i, swim: /swim/i, bike: /cycl|bik|ride|spin/i, mobility: /yoga|mobility|stretch|pilates|breath/i},
-  labels: {run: 'Run', swim: 'Swim', bike: 'Bike', mobility: 'Rest'},
+  labels: {run: 'Run', swim: 'Swim', bike: 'Bike', mobility: 'Mobility'},
+  // Goal zones as [zone, percent], e.g. half Z2, half Z3.
+  zoneSplit: (day) => day.zone_split || (day.z2_percent != null ? [[2, 100]] : day.zone ? [[5, 100]] : []),
   // Goal zone color, same as the Details tab.
-  zoneColor: (day) => (day.z2_percent != null ? WR_ZONES[2][2] : day.zone ? WR_ZONES[5][2] : 'var(--line)'),
+  zoneColor: (day) => { const split = window.wrCal.zoneSplit(day); return split.length ? WR_ZONES[split[0][0]][2] : 'var(--line)'; },
+  // The day's frame in its goal zones' colors, left to right.
+  zoneFrame: (day) => { let at = 0; return 'linear-gradient(90deg, ' + window.wrCal.zoneSplit(day).map(([z, pct]) => { const stop = WR_ZONES[z][2] + ' ' + at + '% ' + (at + pct) + '%'; at += pct; return stop; }).join(', ') + ')'; },
   today: () => d3.timeFormat('%Y-%m-%d')(new Date()),
   date: (s) => d3.utcFormat('%a %b %-d')(d3.utcParse('%Y-%m-%d')(s)),
   open: null
@@ -1049,6 +1056,17 @@ function wrSportOf(type) {
   if (/run|jog/i.test(type)) return 'run';
   if (/walk|hik/i.test(type)) return 'walk';
   return 'other';
+}
+
+// One chip per planned session: name, then its length.
+function wrCalSessions(day) {
+  if (day.pre || !day.sessions) return [wrMk('span', 'wr-cw-sess', day.pre ? 'No plan' : day.test ? 'Test' : window.wrCal.labels[day.sport] + ' ' + day.minutes + 'm')];
+  return day.sessions.map((x) => {
+    const chip = wrMk('span', 'wr-cw-sess', x.session);
+    const hills = /^Hills/.test(x.zone || '') ? ' hills' : '';
+    chip.appendChild(wrMk('small', null, x.length + hills));
+    return chip;
+  });
 }
 
 // Week and plan activities together, once each.
@@ -1233,11 +1251,13 @@ dash.draw('cal', (el) => {
       const hd = wrMk('div', 'wr-cw-hd');
       hd.append(wrMk('span', 'wr-cw-dow', d3.utcFormat('%a')(d3.utcParse('%Y-%m-%d')(day.day))), wrMk('span', 'wr-cw-n', String(Number(day.day.slice(8)))));
       col.appendChild(hd);
-      col.appendChild(wrMk('span', 'wr-cw-sess', day.pre ? 'No plan' : day.test ? 'Test' : C.labels[day.sport] + ' ' + day.minutes + 'm'));
+      if (!day.pre && C.zoneSplit(day).length) { col.classList.add('has-split'); col.style.setProperty('--zframe', C.zoneFrame(day)); }
+      wrCalSessions(day).forEach((chip) => col.appendChild(chip));
+      if (day.movements) col.appendChild(wrMk('div', 'wr-cw-mv', day.movements.join(', ')));
       people.forEach((p, i) => col.appendChild(wrCalPerson(day, p, i, acts)));
       if (!day.pre) {
         col.type = 'button';
-        col.setAttribute('aria-label', C.date(day.day) + ', ' + day.session + ', ' + day.length);
+        col.setAttribute('aria-label', C.date(day.day) + ', ' + (day.sessions || [day]).map((x) => x.session + ' ' + x.length).join(', '));
         col.addEventListener('click', () => wrCalOpen(day.day));
       }
       grid.appendChild(col);
@@ -1257,8 +1277,11 @@ dash.draw('pop-goal', (el) => {
   const day = s.data.days.find((d) => d.day === C.open);
   el.style.setProperty('--zone', C.zoneColor(day));
   document.getElementById('wr-pop-t').textContent = C.date(day.day);
-  el.appendChild(wrMk('div', 'wr-goal-t', day.session + ' · ' + day.length));
-  if (day.zone) el.appendChild(wrMk('div', 'wr-goal-z', day.zone));
+  (day.sessions || [day]).forEach((x) => {
+    el.appendChild(wrMk('div', 'wr-goal-t', x.session + ' · ' + x.length));
+    if (x.zone) el.appendChild(wrMk('div', 'wr-goal-z', x.zone));
+  });
+  if (day.movements) el.appendChild(wrMk('div', 'wr-goal-x', day.movements.join(', ')));
   if (day.math) el.appendChild(wrMk('div', 'wr-goal-x', day.math));
   if (day.extra) el.appendChild(wrMk('div', 'wr-goal-x', day.extra + ' · ' + day.extra_minutes + ' min'));
   const zones = dash.data('zones');
