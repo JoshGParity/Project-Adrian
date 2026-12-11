@@ -30,6 +30,8 @@ GARMIN_RETRY_WAIT_SECONDS = 20
 FIRST_SERVER_ERROR = 500
 WRITE_TIMEOUT_SECONDS = 20
 DEFAULT_LOOKBACK_DAYS = 3
+# A watch that missed syncs gets its days back, up to 10.
+CATCH_UP_DAYS = 10
 
 # Each user's Garmin key is its own secret.
 USERS = [
@@ -39,20 +41,19 @@ USERS = [
 
 
 def main():
-    pull_days = pick_pull_days()
-
     # Pull every day for every user.
     for i in range(len(USERS)):
         user = USERS[i]
+        pull_days = pick_pull_days(user)
         pull_user(user, pull_days)
 
 
-def pick_pull_days():
-    # Blank start and end re-pull the last three days.
+def pick_pull_days(user):
+    # Blank start and end re-pull the last three days, or more to catch up.
     start_text = os.environ['START_DAY']
     end_text = os.environ['END_DAY']
     if start_text == '' and end_text == '':
-        start_text = find_days_ago(DEFAULT_LOOKBACK_DAYS)
+        start_text = find_catch_up_day(user)
         end_text = find_days_ago(1)
 
     # Blank start is yesterday. Blank end is start.
@@ -74,7 +75,31 @@ def pick_pull_days():
         pull_days.append(pull_day)
         pull_date = pull_date + one_day
 
+    print(f'Pulling {user["first_name"]} {start_text} to {end_text}.')
     return pull_days
+
+
+def find_catch_up_day(user):
+    lookback_day = find_days_ago(DEFAULT_LOOKBACK_DAYS)
+    oldest_day = find_days_ago(CATCH_UP_DAYS)
+
+    # A user with no days yet gets the usual three.
+    last_day = read_last_day(user['first_name'])
+    if last_day is None:
+        return lookback_day
+
+    # Start the day after the last day that landed.
+    last_date = datetime.date.fromisoformat(last_day)
+    one_day = datetime.timedelta(days=1)
+    next_date = last_date + one_day
+    next_day = next_date.isoformat()
+
+    # ISO days sort as text.
+    if next_day < oldest_day:
+        return oldest_day
+    if next_day < lookback_day:
+        return next_day
+    return lookback_day
 
 
 def find_days_ago(days_back):
@@ -487,6 +512,26 @@ def send_garmin_request(garmin_request):
             print(f'Garmin did not answer: {error}; trying again.')
 
         time.sleep(GARMIN_RETRY_WAIT_SECONDS)
+
+
+def read_last_day(first_name):
+    # Ask Supabase for this user's newest day.
+    supabase_url = os.environ['SUPABASE_URL']
+    query = f'?select=day&first_name=eq.{first_name}&order=day.desc&limit=1'
+    table_url = supabase_url + USER_DAY_TABLE_PATH + query
+    secret_key = os.environ['SUPABASE_SECRET_KEY']
+    read_headers = {'apikey': secret_key, 'Accept': 'application/json'}
+    read_request = urllib.request.Request(table_url, headers=read_headers)
+
+    # A failed read fails the run.
+    response = urllib.request.urlopen(read_request, timeout=WRITE_TIMEOUT_SECONDS)
+    response_bytes = response.read()
+    response.close()
+
+    day_rows = json.loads(response_bytes)
+    if len(day_rows) == 0:
+        return None
+    return day_rows[0]['day']
 
 
 def write_rows(table_path, rows):
