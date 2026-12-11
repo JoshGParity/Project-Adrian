@@ -104,7 +104,8 @@ def pull_user(user, pull_days):
 
         # No summary yet means the watch hasn't synced.
         if user_day_row is None:
-            print(f'Skipped {user["first_name"]} {pull_day}: Garmin has no summary yet.')
+            sync_check = check_garmin_sync(pull_day, access_token)
+            print(f'Skipped {user["first_name"]} {pull_day}: Garmin has no summary yet ({sync_check}).')
             continue
 
         write_rows(USER_DAY_TABLE_PATH, [user_day_row])
@@ -203,6 +204,19 @@ def seconds_to_minutes(seconds):
 
     minutes = seconds // SECONDS_PER_MINUTE
     return minutes
+
+
+def check_garmin_sync(pull_day, access_token):
+    # Sleep and activities show whether the watch synced.
+    sleep_path = f'/sleep-service/sleep/dailySleep?date={pull_day}'
+    sleep = get_garmin_data(sleep_path, access_token)
+    has_sleep = sleep.get('sleepTimeSeconds') is not None
+
+    search_path = f'/activitylist-service/activities/search/activities?start=0&limit={ACTIVITY_SEARCH_LIMIT}&startDate={pull_day}&endDate={pull_day}'
+    activities = get_garmin_data(search_path, access_token)
+    num_activities = len(activities)
+
+    return f'sleep: {has_sleep}, activities: {num_activities}'
 
 
 def build_activity_rows(garmin_user_id, pull_day, access_token):
