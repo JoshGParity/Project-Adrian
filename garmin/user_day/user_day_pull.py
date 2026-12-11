@@ -4,6 +4,8 @@ import datetime
 import io
 import json
 import os
+import time
+import urllib.error
 import urllib.request
 import zipfile
 import zoneinfo
@@ -23,6 +25,9 @@ SECONDS_PER_MINUTE = 60
 # One meter per second is 2.236936 mph (3600 s / 1609.344 m).
 MPH_PER_METER_PER_SECOND = 3600 / 1609.344
 GARMIN_TIMEOUT_SECONDS = 30
+GARMIN_TRIES = 3
+GARMIN_RETRY_WAIT_SECONDS = 20
+FIRST_SERVER_ERROR = 500
 WRITE_TIMEOUT_SECONDS = 20
 DEFAULT_LOOKBACK_DAYS = 3
 
@@ -142,9 +147,7 @@ def get_access_token(garmin_key):
     )
 
     # Send it. A bad key fails the run.
-    response = urllib.request.urlopen(token_request, timeout=GARMIN_TIMEOUT_SECONDS)
-    response_bytes = response.read()
-    response.close()
+    response_bytes = send_garmin_request(token_request)
 
     # The token is plain text. Never print it.
     response_text = response_bytes.decode()
@@ -417,9 +420,7 @@ def get_activity_file(activity_id, access_token):
     file_headers = {'Authorization': 'Bearer ' + access_token, 'Accept': ACTIVITY_FILE_ACCEPT}
     file_request = urllib.request.Request(file_url, headers=file_headers)
 
-    response = urllib.request.urlopen(file_request, timeout=GARMIN_TIMEOUT_SECONDS)
-    zip_bytes = response.read()
-    response.close()
+    zip_bytes = send_garmin_request(file_request)
 
     # The zip holds one .fit file.
     zip_stream = io.BytesIO(zip_bytes)
@@ -447,13 +448,31 @@ def get_garmin_data(path, access_token):
     garmin_headers = {'Authorization': 'Bearer ' + access_token, 'Accept': 'application/json'}
     garmin_request = urllib.request.Request(garmin_url, headers=garmin_headers)
 
-    # A failed call fails the run.
-    response = urllib.request.urlopen(garmin_request, timeout=GARMIN_TIMEOUT_SECONDS)
-    response_bytes = response.read()
-    response.close()
-
+    response_bytes = send_garmin_request(garmin_request)
     garmin_data = json.loads(response_bytes)
     return garmin_data
+
+
+def send_garmin_request(garmin_request):
+    # Garmin outages get three tries; other errors fail now.
+    for i in range(GARMIN_TRIES):
+        try:
+            response = urllib.request.urlopen(garmin_request, timeout=GARMIN_TIMEOUT_SECONDS)
+            response_bytes = response.read()
+            response.close()
+            return response_bytes
+        except urllib.error.HTTPError as error:
+            is_last_try = i == GARMIN_TRIES - 1
+            if error.code < FIRST_SERVER_ERROR or is_last_try:
+                raise
+            print(f'Garmin sent {error.code}; trying again.')
+        except (urllib.error.URLError, TimeoutError) as error:
+            is_last_try = i == GARMIN_TRIES - 1
+            if is_last_try:
+                raise
+            print(f'Garmin did not answer: {error}; trying again.')
+
+        time.sleep(GARMIN_RETRY_WAIT_SECONDS)
 
 
 def write_rows(table_path, rows):
