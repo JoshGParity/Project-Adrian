@@ -11,6 +11,7 @@ import zipfile
 import zoneinfo
 
 import fitdecode
+import garminconnect
 
 LOCAL_TIME_ZONE = 'America/Chicago'
 GARMIN_API_URL = 'https://personal.connectapi.garmin.com'
@@ -33,10 +34,18 @@ DEFAULT_LOOKBACK_DAYS = 3
 # A watch that missed syncs gets its days back, up to 10.
 CATCH_UP_DAYS = 10
 
-# Each user's Garmin key is its own secret.
+# Garmin's behavior name, keyed to its user_day column.
+BEHAVIOR_COLUMNS = {
+    'Morning Caffeine': 'coffee_cups',
+    'Healthy Meals': 'ate_healthy',
+    'Journaling': 'journaled',
+}
+COFFEE_SUB_TYPE = 'COFFEE'
+
+# Each user's Garmin key is its own secret. Behavior logs need a login.
 USERS = [
-    {'first_name': 'Josh', 'key_name': 'GARMIN_CONNECT_KEY'},
-    {'first_name': 'Sydney', 'key_name': 'GARMIN_CONNECT_KEY_SYDNEY'},
+    {'first_name': 'Josh', 'key_name': 'GARMIN_CONNECT_KEY', 'email_name': 'GARMIN_EMAIL', 'password_name': 'GARMIN_PASSWORD'},
+    {'first_name': 'Sydney', 'key_name': 'GARMIN_CONNECT_KEY_SYDNEY', 'email_name': None, 'password_name': None},
 ]
 
 
@@ -121,6 +130,9 @@ def pull_user(user, pull_days):
     # Trade this user's key for a token.
     access_token = get_access_token(garmin_key)
 
+    # Behavior logs need a separate login.
+    behavior_login = log_in_for_behaviors(user)
+
     # Write each day, then its activities.
     for i in range(len(pull_days)):
         pull_day = pull_days[i]
@@ -133,6 +145,7 @@ def pull_user(user, pull_days):
             print(f'Skipped {user["first_name"]} {pull_day}: Garmin has no summary yet ({sync_check}).')
             continue
 
+        add_behaviors(user_day_row, pull_day, behavior_login)
         write_rows(USER_DAY_TABLE_PATH, [user_day_row])
 
         garmin_user_id = user_day_row['garmin_user_id']
@@ -220,6 +233,104 @@ def build_user_day_row(user, pull_day, access_token):
         'pulled_at': pulled_at,
     }
     return user_day_row
+
+
+
+def log_in_for_behaviors(user):
+    # Only users with a Garmin login get behavior logs.
+    if user['email_name'] is None:
+        return None
+
+    garmin_email = os.environ[user['email_name']]
+    garmin_password = os.environ[user['password_name']]
+    if garmin_email == '' or garmin_password == '':
+        print(f'Skipped {user["first_name"]} behaviors: no Garmin login.')
+        return None
+
+    # A failed login skips behaviors, not the day.
+    behavior_login = garminconnect.Garmin(garmin_email, garmin_password, return_on_mfa=True)
+    try:
+        login_result = behavior_login.login()
+    except Exception as login_error:
+        error_name = type(login_error).__name__
+        print(f'Skipped {user["first_name"]} behaviors: login failed with {error_name}.')
+        return None
+
+    # Two-step verification needs a person.
+    login_status = login_result[0]
+    if login_status == 'needs_mfa':
+        print(f'Skipped {user["first_name"]} behaviors: Garmin asked for a two-step code.')
+        return None
+
+    return behavior_login
+
+
+def add_behaviors(user_day_row, pull_day, behavior_login):
+    # No login leaves the columns as they are.
+    if behavior_login is None:
+        return
+
+    # A failed read leaves the columns as they are.
+    try:
+        daily_log = behavior_login.get_lifestyle_logging_data(pull_day)
+    except Exception as read_error:
+        error_name = type(read_error).__name__
+        print(f'Skipped behaviors {pull_day}: read failed with {error_name}.')
+        return
+
+    # Untracked or unlogged behaviors save empty.
+    for behavior_name in BEHAVIOR_COLUMNS:
+        column_name = BEHAVIOR_COLUMNS[behavior_name]
+        user_day_row[column_name] = None
+
+    behavior_logs = daily_log.get('dailyLogsReport')
+    if behavior_logs is None:
+        return
+
+    for i in range(len(behavior_logs)):
+        behavior_log = behavior_logs[i]
+        behavior_name = behavior_log.get('name')
+        if behavior_name not in BEHAVIOR_COLUMNS:
+            continue
+
+        column_name = BEHAVIOR_COLUMNS[behavior_name]
+        if column_name == 'coffee_cups':
+            user_day_row[column_name] = count_coffee_cups(behavior_log)
+            continue
+
+        user_day_row[column_name] = read_yes_no(behavior_log)
+
+
+def count_coffee_cups(behavior_log):
+    # NO means no caffeine that day.
+    log_status = behavior_log.get('logStatus')
+    if log_status == 'NO':
+        return 0
+    if log_status != 'YES':
+        return None
+
+    # Only the coffee amounts count; tea and soda don't.
+    coffee_cups = 0
+    details = behavior_log.get('details')
+    if details is None:
+        return coffee_cups
+
+    for i in range(len(details)):
+        detail = details[i]
+        if detail.get('subTypeName') != COFFEE_SUB_TYPE:
+            continue
+        coffee_cups = coffee_cups + detail.get('amount')
+
+    return coffee_cups
+
+
+def read_yes_no(behavior_log):
+    log_status = behavior_log.get('logStatus')
+    if log_status == 'YES':
+        return True
+    if log_status == 'NO':
+        return False
+    return None
 
 
 def seconds_to_minutes(seconds):
