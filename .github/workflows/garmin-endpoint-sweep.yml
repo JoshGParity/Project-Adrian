@@ -1,0 +1,31 @@
+name: Garmin endpoint sweep
+
+# Manual only. Calls every official Personal API GET for one day.
+on:
+  workflow_dispatch:
+    inputs:
+      day:
+        description: 'Day to pull, as YYYY-MM-DD. Leave blank for today (Chicago).'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  sweep:
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Call every endpoint
+        env:
+          GARMIN_CONNECT_KEY: ${{ secrets.GARMIN_CONNECT_KEY }}
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          SWEEP_DAY: ${{ inputs.day }}
+        run: python3 garmin/endpoint_sweep/endpoint_sweep.py
