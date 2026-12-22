@@ -1,0 +1,41 @@
+name: Garmin behavior login test
+
+# Manual only. Logs in with email and password and saves one day of behavior logs.
+on:
+  workflow_dispatch:
+    inputs:
+      day:
+        description: 'Day to pull, as YYYY-MM-DD. Leave blank for today (Chicago).'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  behavior-login:
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      # garminconnect needs Python 3.12 or newer.
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Install garminconnect
+        run: python -m pip install garminconnect==0.3.22
+
+      - name: Pull behavior logs
+        env:
+          GARMIN_EMAIL: ${{ secrets.GARMIN_EMAIL }}
+          GARMIN_PASSWORD: ${{ secrets.GARMIN_PASSWORD }}
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          LOGIN_DAY: ${{ inputs.day }}
+        run: python garmin/lifestyle_login/lifestyle_login.py
