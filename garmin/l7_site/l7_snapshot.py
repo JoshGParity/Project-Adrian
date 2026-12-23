@@ -161,6 +161,9 @@ def build_days(day_rows):
             'calories_total': day_row['calories_total'],
             'calories_active': day_row['calories_active'],
             'calories_resting': subtract(day_row['calories_total'], day_row['calories_active']),
+            'coffee_cups': day_row['coffee_cups'],
+            'ate_healthy': day_row['ate_healthy'],
+            'journaled': day_row['journaled'],
         }
         days.append(day)
 
