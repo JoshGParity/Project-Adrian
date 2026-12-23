@@ -45,7 +45,7 @@ COFFEE_SUB_TYPE = 'COFFEE'
 # Each user's Garmin key is its own secret. Behavior logs need a login.
 USERS = [
     {'first_name': 'Josh', 'key_name': 'GARMIN_CONNECT_KEY', 'email_name': 'GARMIN_EMAIL', 'password_name': 'GARMIN_PASSWORD'},
-    {'first_name': 'Sydney', 'key_name': 'GARMIN_CONNECT_KEY_SYDNEY', 'email_name': None, 'password_name': None},
+    {'first_name': 'Sydney', 'key_name': 'GARMIN_CONNECT_KEY_SYDNEY', 'email_name': 'GARMIN_EMAIL_SYDNEY', 'password_name': 'GARMIN_PASSWORD_SYDNEY'},
 ]
 
 
