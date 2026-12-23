@@ -54,6 +54,8 @@ jobs:
           GARMIN_CONNECT_KEY_SYDNEY: ${{ secrets.GARMIN_CONNECT_KEY_SYDNEY }}
           GARMIN_EMAIL: ${{ secrets.GARMIN_EMAIL }}
           GARMIN_PASSWORD: ${{ secrets.GARMIN_PASSWORD }}
+          GARMIN_EMAIL_SYDNEY: ${{ secrets.GARMIN_EMAIL_SYDNEY }}
+          GARMIN_PASSWORD_SYDNEY: ${{ secrets.GARMIN_PASSWORD_SYDNEY }}
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
           START_DAY: ${{ inputs.start_day }}
