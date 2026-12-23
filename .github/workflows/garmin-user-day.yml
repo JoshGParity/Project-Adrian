@@ -37,17 +37,25 @@ jobs:
         with:
           persist-credentials: false
 
-      # fitdecode reads each activity file.
-      - name: Install fitdecode
-        run: python3 -m pip install fitdecode==0.11.0
+      # garminconnect needs Python 3.12 or newer.
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      # fitdecode reads each activity file. garminconnect reads behavior logs.
+      - name: Install fitdecode and garminconnect
+        run: python -m pip install fitdecode==0.11.0 garminconnect==0.3.22
 
       # Write each user's days and activities. Logs show days and counts only.
       - name: Pull Garmin user days
         env:
           GARMIN_CONNECT_KEY: ${{ secrets.GARMIN_CONNECT_KEY }}
           GARMIN_CONNECT_KEY_SYDNEY: ${{ secrets.GARMIN_CONNECT_KEY_SYDNEY }}
+          GARMIN_EMAIL: ${{ secrets.GARMIN_EMAIL }}
+          GARMIN_PASSWORD: ${{ secrets.GARMIN_PASSWORD }}
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
           START_DAY: ${{ inputs.start_day }}
           END_DAY: ${{ inputs.end_day }}
-        run: python3 garmin/user_day/user_day_pull.py
+        run: python garmin/user_day/user_day_pull.py
