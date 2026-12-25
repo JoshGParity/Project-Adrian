@@ -1035,10 +1035,13 @@ function wrCalActual(day, name) {
   const z2Share = minutes ? Math.round(d3.sum(done, (a) => a.zone2_minutes || 0) / minutes * 100) : 0;
   const withHr = done.filter((a) => a.avg_hr != null);
   const avgHr = withHr.length ? Math.round(d3.sum(withHr, (a) => a.avg_hr * (a.duration_minutes || 0)) / (d3.sum(withHr, (a) => a.duration_minutes || 0) || 1)) : null;
-  let text = Math.round(minutes) + ' min';
+  // Days with a mile target score on distance, rounded to a tenth like Garmin shows it.
+  const miles = Math.round(d3.sum(done, (a) => a.distance_mi || 0) * 10) / 10;
+  let text = day.miles != null ? miles + ' mi' : Math.round(minutes) + ' min';
   if (day.z2_percent != null) text += ' · ' + z2Share + '% Z2';
   else if (day.test && avgHr != null) text += ' · avg ' + avgHr + ' bpm';
-  const hit = minutes >= day.minutes && (day.z2_percent == null || z2Share >= day.z2_percent);
+  const enough = day.miles != null ? miles >= day.miles : minutes >= day.minutes;
+  const hit = enough && (day.z2_percent == null || z2Share >= day.z2_percent);
   if (hit) return {status: 'hit', text};
   return {status: day.day < window.wrCal.today() ? 'miss' : null, text};
 }
@@ -1120,16 +1123,20 @@ function wrCalPace(a) {
   return [clock(mins / a.distance_mi), '/mi'];
 }
 
-// Time and pace on one line, like '39 3:24/100y'; time goes green once the goal's target is met.
-function wrCalNumbers(box, a, targetMinutes) {
+// Time and pace on one line, like '39 3:24/100y'; on a mile goal, miles instead of time. Green once the target is met.
+function wrCalNumbers(box, a, target) {
   const mins = Math.round(a.duration_minutes || 0);
+  const miles = Math.round((a.distance_mi || 0) * 10) / 10;
+  const onMiles = target && target.miles != null;
   const pace = wrCalPace(a);
   const line = wrMk('span', 'wr-cw-line');
-  const time = wrMk('span', 'wr-cw-time', String(mins));
-  if (targetMinutes && mins >= targetMinutes) time.classList.add('is-hit');
+  const time = wrMk('span', 'wr-cw-time', String(onMiles ? miles : mins));
+  if (onMiles && miles >= target.miles) time.classList.add('is-hit');
+  if (target && !onMiles && target.minutes && mins >= target.minutes) time.classList.add('is-hit');
+  if (onMiles) time.appendChild(wrMk('small', null, 'mi'));
   line.appendChild(time);
   // Units sit in small type so the line fits a phone.
-  let label = mins + ' min';
+  let label = onMiles ? miles + ' mi' : mins + ' min';
   if (pace) {
     const paceBox = wrMk('span', 'wr-cw-pace', pace[0]);
     paceBox.appendChild(wrMk('small', null, pace[1]));
@@ -1171,7 +1178,7 @@ function wrCalPerson(day, name, index, acts) {
       img.alt = name + ', ' + {sweat: 'sweating', cool: 'cool down', chill: 'chill'}[mood];
       art.appendChild(img);
     }
-    wrCalNumbers(row, a, day.pre ? null : day.minutes);
+    wrCalNumbers(row, a, day.pre ? null : {minutes: day.minutes, miles: day.miles});
   }
   others.forEach((o) => {
     const more = wrMk('div', 'wr-cw-more');
