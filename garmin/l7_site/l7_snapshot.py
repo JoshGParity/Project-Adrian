@@ -196,6 +196,8 @@ def build_activities(day_rows, activity_rows):
             'max_hr': round_to_int(activity_row['max_hr']),
             'min_hr': round_to_int(activity_row['min_hr']),
             'below_zone1_minutes': find_below_zone1_minutes(activity_row),
+            'perceived_effort': activity_row['perceived_effort'],
+            'workout_feel': activity_row['workout_feel'],
         }
         for j in range(len(ZONE_FIELDS)):
             field = ZONE_FIELDS[j]

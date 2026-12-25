@@ -370,11 +370,13 @@ def build_activity_rows(garmin_user_id, pull_day, access_token):
 
 
 def build_activity_row(garmin_user_id, activity, access_token):
-    # Min heart rate is only in the detail.
+    # Min heart rate and ratings are only in the detail.
     activity_id = activity.get('activityId')
     detail_path = f'/activity-service/activity/{activity_id}'
     detail = get_garmin_data(detail_path, access_token)
     min_hr = get_nested(detail, ['summaryDTO', 'minHR'])
+    perceived_effort = get_nested(detail, ['summaryDTO', 'directWorkoutRpe'])
+    workout_feel = get_nested(detail, ['summaryDTO', 'directWorkoutFeel'])
 
     # The day is the local start date.
     start_time_local = activity.get('startTimeLocal')
@@ -398,6 +400,8 @@ def build_activity_row(garmin_user_id, activity, access_token):
         'avg_hr': activity.get('averageHR'),
         'max_hr': activity.get('maxHR'),
         'min_hr': min_hr,
+        'perceived_effort': perceived_effort,
+        'workout_feel': workout_feel,
         'zone1_minutes': zone_minutes[0],
         'zone2_minutes': zone_minutes[1],
         'zone3_minutes': zone_minutes[2],
