@@ -1,0 +1,40 @@
+name: Garmin effort test
+
+# Manual only. Reads one day's activities for both users.
+on:
+  workflow_dispatch:
+    inputs:
+      day:
+        description: 'Day to read, as YYYY-MM-DD.'
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Install fitdecode and garminconnect
+        run: python -m pip install fitdecode==0.11.0 garminconnect==0.3.22
+
+      # Raw answers go to discovery_garmin_raw_payloads.
+      - name: Read each activity
+        env:
+          GARMIN_CONNECT_KEY: ${{ secrets.GARMIN_CONNECT_KEY }}
+          GARMIN_CONNECT_KEY_SYDNEY: ${{ secrets.GARMIN_CONNECT_KEY_SYDNEY }}
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          TEST_DAY: ${{ inputs.day }}
+        run: python garmin/effort_test/effort_test.py
