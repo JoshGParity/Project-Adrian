@@ -1314,11 +1314,12 @@ function wrFeelStamp(name, feel) {
   return stamp;
 }
 
-// The goal activity's effort and feel stickers. No rating, no sticker.
+// The day's rated activity as stickers, the goal one first. No rating, no sticker.
 function wrRatingStamps(day, name) {
   const s = dash.data('plan_activities');
   if (s.status !== 'ok') return [];
-  const act = s.data.find((a) => a.day === day.day && a.first_name === name && window.wrCal.sports[day.sport].test(a.activity_type || ''));
+  const rated = s.data.filter((a) => a.day === day.day && a.first_name === name && (a.perceived_effort != null || a.workout_feel != null));
+  const act = rated.find((a) => window.wrCal.sports[day.sport].test(a.activity_type || '')) || rated[0];
   if (!act) return [];
   const stamps = [];
   if (act.perceived_effort != null) stamps.push(wrEffortStamp(name, act.perceived_effort));
