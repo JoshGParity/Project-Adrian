@@ -57,10 +57,11 @@ def main():
     prompt = build_prompt(preset['rules'], subject, style)
     image_bytes = draw_image(prompt, preset['size'])
 
-    # The time keeps every file name different.
+    # The run number separates runs in the same second.
+    run_number = os.environ['GITHUB_RUN_NUMBER']
     now = datetime.datetime.now(datetime.timezone.utc)
     drawn_at = now.strftime('%Y%m%d-%H%M%S')
-    image_name = f'{preset_name}-{drawn_at}.png'
+    image_name = f'{preset_name}-{drawn_at}-{run_number}.png'
     send_to_storage('POST', f'/object/{bucket}/{image_name}', image_bytes)
     print(f'Saved {image_name} to the {bucket} bucket.')
 
