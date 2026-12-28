@@ -26,6 +26,32 @@ window.dash = (function () {
   const listeners = [];
   names.forEach((name) => { sources[name] = {status: 'loading', data: null}; });
 
+  // Video mode shows only Josh. Saved, so a reload keeps it.
+  const VIDEO_KEY = 'wr-video';
+  const VIDEO_PERSON = 'Josh';
+  const PERSON_SOURCES = ['days', 'activities', 'highlights', 'zones', 'plan_activities'];
+  let video = false;
+  try { video = localStorage.getItem(VIDEO_KEY) === 'on'; } catch (e) { /* Storage is blocked, so start with it off. */ }
+  document.documentElement.classList.toggle('is-video', video);
+
+  // Every chart, table and tile reads its rows here.
+  function read(name) {
+    const source = sources[name];
+    if (!video || source.status !== 'ok') return source;
+    if (name === 'plan') {
+      const paces = {[VIDEO_PERSON]: source.data.paces[VIDEO_PERSON]};
+      return {status: 'ok', data: {...source.data, paces: paces}};
+    }
+    if (!PERSON_SOURCES.includes(name)) return source;
+    return {status: 'ok', data: source.data.filter((r) => r.first_name === VIDEO_PERSON)};
+  }
+  function setVideo(on) {
+    video = on;
+    try { localStorage.setItem(VIDEO_KEY, on ? 'on' : 'off'); } catch (e) { /* Storage is blocked, so a reload turns it off. */ }
+    document.documentElement.classList.toggle('is-video', on);
+    runAll();
+  }
+
   function run(name) {
     const fn = drawers[name];
     if (!fn) return;
@@ -53,7 +79,9 @@ window.dash = (function () {
 
   return {
     colors: ['#e83828', '#f8c818'],
-    data: (name) => sources[name],
+    data: read,
+    video: () => video,
+    setVideo: setVideo,
     draw: (name, fn) => { if (fn) drawers[name] = fn; run(name); },
     onData: (cb) => { listeners.push(cb); },
     load: load
@@ -337,6 +365,13 @@ button.wr-cw-day:active { translate: 3px 3px; box-shadow: 0 0 0 2px var(--k); }
 .wr-st-ic { width: 22px; height: 22px; flex: none; }
 @keyframes wr-st-in { from { opacity: 0; scale: 1.8; } to { opacity: 1; scale: 1; } }
 @media (prefers-reduced-motion: reduce) { .wr-st { animation: none; } }
+/* video mode: Josh alone, with no names or person buttons */
+.wr-vid-btn { position: absolute; left: 0; bottom: 0; z-index: 4; width: 44px; height: 44px; display: grid; place-items: center; cursor: pointer; border: 0; background: none; color: #fff; padding: 0; }
+.wr-vid-btn svg { width: 16px; height: 16px; padding: 3px; background: var(--panel); box-shadow: 0 0 0 2px var(--k); shape-rendering: crispEdges; }
+.wr-vid-btn[aria-pressed="true"] svg { background: var(--gold); color: var(--k); }
+.is-video .wr-sp.p2, .is-video .wr-seg[aria-label="Person"], .is-video .wr-tag, .is-video .wr-cw-tag, .is-video .wr-hl-p { display: none; }
+.is-video .wr-table th:nth-child(2), .is-video .wr-table td:nth-child(2) { display: none; }
+.is-video .wr-pv, .is-video .wr-goal-ps { grid-template-columns: minmax(0, 1fr); }
 @media (max-width: 420px) { .wr-tiles { gap: 14px; } .wr-sp-a { right: 100px; } .wr-sp-b { right: 54px; } }
 
 </style>
@@ -445,6 +480,8 @@ button.wr-cw-day:active { translate: 3px 3px; box-shadow: 0 0 0 2px var(--k); }
   <div class="wr-view" id="wr-cal">
     <div id="wr-cal-weeks" data-draw="cal" data-source="plan">—</div>
   </div>
+
+  <button type="button" class="wr-vid-btn" id="wr-vid-btn" aria-label="Video mode" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><rect x="0" y="3" width="10" height="10"/><rect x="11" y="7" width="1" height="2"/><rect x="12" y="6" width="2" height="4"/><rect x="14" y="4" width="2" height="8"/></svg></button>
 
   <dialog class="wr-pop" id="wr-pop" aria-labelledby="wr-pop-t">
     <div class="wr-pop-in">
@@ -648,10 +685,11 @@ dash.draw('chart', (el) => {
   tip.hidden = true;
   el.appendChild(tip);
   const line = (p, r) => {
-    if (!r) return p + ': no data';
-    if (metric === 'sleep') return r.sleep_total_minutes == null ? p + ': no sleep data' : p + ': ' + r.sleep_total + ' (deep ' + r.sleep_deep_minutes + ', light ' + r.sleep_light_minutes + ', REM ' + r.sleep_rem_minutes + ', awake ' + r.sleep_awake_minutes + ' min)';
+    const who = dash.video() ? '' : p + ': ';
+    if (!r) return who + 'no data';
+    if (metric === 'sleep') return r.sleep_total_minutes == null ? who + 'no sleep data' : who + r.sleep_total + ' (deep ' + r.sleep_deep_minutes + ', light ' + r.sleep_light_minutes + ', REM ' + r.sleep_rem_minutes + ', awake ' + r.sleep_awake_minutes + ' min)';
     const v = r[field];
-    return p + ': ' + (v == null ? 'no data' : metric === 'steps' ? F.int(v) + ' steps' : metric === 'cal' ? F.int(v) + ' active cal' : v);
+    return who + (v == null ? 'no data' : metric === 'steps' ? F.int(v) + ' steps' : metric === 'cal' ? F.int(v) + ' active cal' : v);
   };
   const show = (day) => {
     tip.replaceChildren();
@@ -669,7 +707,7 @@ dash.draw('chart', (el) => {
     .on('pointerenter', (e, d) => show(d)).on('click', (e, d) => show(d)).on('pointerleave', () => { tip.hidden = true; });
   const leg = document.createElement('div');
   leg.className = 'wr-legend';
-  const items = metric === 'sleep' ? stages.map((st) => [st[1], st[2]]) : (mcolor && multi) ? [['Winner', mcolor, 1], ['Other', mcolor, 0.4]] : people.map((p) => [p, pcolor(p), 1]);
+  const items = metric === 'sleep' ? stages.map((st) => [st[1], st[2]]) : (mcolor && multi) ? [['Winner', mcolor, 1], ['Other', mcolor, 0.4]] : dash.video() ? [] : people.map((p) => [p, pcolor(p), 1]);
   items.forEach(([name, c, o]) => {
     const sp = document.createElement('span');
     const sw = document.createElement('i');
@@ -1495,6 +1533,17 @@ wrShowTab(location.hash === '#details' ? 'perf' : 'cal');
       return;
     }
     watch();
+  });
+}
+</script>
+<script>
+// The video icon at the bottom left turns video mode on and off.
+{
+  const videoButton = document.getElementById('wr-vid-btn');
+  videoButton.setAttribute('aria-pressed', String(dash.video()));
+  videoButton.addEventListener('click', () => {
+    dash.setVideo(!dash.video());
+    videoButton.setAttribute('aria-pressed', String(dash.video()));
   });
 }
 </script>
