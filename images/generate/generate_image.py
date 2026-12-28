@@ -13,14 +13,14 @@ IMAGE_MODEL = 'gpt-image-2.6-sunburst'
 IMAGE_QUALITY = 'medium'
 REQUEST_TIMEOUT_SECONDS = 300
 
-FRAME_RULES = """Draw one decorative frame that goes around a small square camera picture in a phone video.
+FRAME_RULES = """Draw one decorative ring that goes around a small round camera picture in a phone video.
 
-- The canvas is square, and the frame reaches close to all four edges.
-- The middle is one empty square opening, centered, 75 percent of the canvas wide and tall.
-- The opening and everything outside the frame are fully transparent.
+- The canvas is square, and the ring is one perfect circle that reaches close to all four edges.
+- The middle is one empty round opening, centered, 75 percent of the canvas wide.
+- The opening and everything outside the ring, corners included, are fully transparent.
 - Nothing crosses into the opening: no face, person, picture, text or fill.
-- All four sides are the same thickness, so the opening stays centered.
-- Shapes are bold and still read when the frame is shown 1 inch wide.
+- The ring is the same thickness all the way round, so the opening stays centered.
+- Shapes are bold and still read when the ring is shown 1 inch wide.
 - The art is original. Use no existing characters, logos or brand names."""
 
 STICKER_RULES = """Draw one sticker that sits on top of a phone video.
