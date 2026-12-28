@@ -1,0 +1,43 @@
+name: Generate an image
+
+# Started by hand only. Each run draws one image and spends OpenAI credit.
+on:
+  workflow_dispatch:
+    inputs:
+      preset:
+        description: 'What it is for. Sets the size and the fixed rules.'
+        required: true
+        type: choice
+        options:
+          - frame
+          - sticker
+      subject:
+        description: "What is in it, like 'a bike wheel'."
+        required: true
+      style:
+        description: "How it looks, like 'pixel art, warm colors'."
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  generate-image:
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      # Frames land in the frames bucket, stickers in the stickers bucket.
+      - name: Draw the image and save it to Supabase
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          IMAGE_PRESET: ${{ inputs.preset }}
+          IMAGE_SUBJECT: ${{ inputs.subject }}
+          IMAGE_STYLE: ${{ inputs.style }}
+        run: python3 images/generate/generate_image.py
