@@ -10,13 +10,12 @@ import urllib.request
 
 OPENAI_API_URL = 'https://api.openai.com/v1'
 IMAGE_MODEL = 'gpt-image-2.6-sunburst'
-IMAGE_QUALITY = 'medium'
 REQUEST_TIMEOUT_SECONDS = 300
 
 FRAME_RULES = """Draw one decorative ring that goes around a small round camera picture in a phone video.
 
 - The canvas is square, and the ring is one perfect circle that reaches close to all four edges.
-- The middle is one empty round opening, centered, 75 percent of the canvas wide.
+- The middle is one empty round opening, centered, 80 percent of the canvas wide.
 - The opening and everything outside the ring, corners included, are fully transparent.
 - Nothing crosses into the opening: no face, person, picture, text or fill.
 - The ring is the same thickness all the way round, so the opening stays centered.
@@ -34,8 +33,18 @@ STICKER_RULES = """Draw one sticker that sits on top of a phone video.
 - The art is original. Use no existing characters, logos or brand names."""
 
 PRESETS = {
-    'frame': {'bucket': 'frames', 'size': '1024x1024', 'rules': FRAME_RULES},
-    'sticker': {'bucket': 'stickers', 'size': '1024x1024', 'rules': STICKER_RULES},
+    'frame': {
+        'bucket': 'frames',
+        'size': '1024x1024',
+        'quality': 'high',
+        'rules': FRAME_RULES,
+    },
+    'sticker': {
+        'bucket': 'stickers',
+        'size': '1024x1024',
+        'quality': 'medium',
+        'rules': STICKER_RULES,
+    },
 }
 
 
@@ -55,7 +64,7 @@ def main():
     send_to_openai('GET', f'/models/{IMAGE_MODEL}')
 
     prompt = build_prompt(preset['rules'], subject, style)
-    image_bytes = draw_image(prompt, preset['size'])
+    image_bytes = draw_image(prompt, preset['size'], preset['quality'])
 
     # The run number separates runs in the same second.
     run_number = os.environ['GITHUB_RUN_NUMBER']
@@ -70,12 +79,12 @@ def build_prompt(rules, subject, style):
     return f'{rules}\n\nSubject: {subject}\nStyle: {style}'
 
 
-def draw_image(prompt, size):
+def draw_image(prompt, size, quality):
     image_request = {
         'model': IMAGE_MODEL,
         'prompt': prompt,
         'size': size,
-        'quality': IMAGE_QUALITY,
+        'quality': quality,
         'background': 'transparent',
         'output_format': 'png',
     }
