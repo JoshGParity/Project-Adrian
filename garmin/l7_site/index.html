@@ -26,29 +26,34 @@ window.dash = (function () {
   const listeners = [];
   names.forEach((name) => { sources[name] = {status: 'loading', data: null}; });
 
-  // Video mode shows only Josh. Saved, so a reload keeps it.
+  // Video mode blurs the partner's name. Saved, so a reload keeps it.
   const VIDEO_KEY = 'wr-video';
   const VIDEO_PERSON = 'Josh';
-  const PERSON_SOURCES = ['days', 'activities', 'highlights', 'zones', 'calendar_days', 'plan_activities'];
+  // Sits under the blur, so the real name isn't there.
+  const VIDEO_STAND_IN = 'Buddy';
   let video = false;
   try { video = localStorage.getItem(VIDEO_KEY) === 'on'; } catch (e) { /* Storage is blocked, so start with it off. */ }
-  document.documentElement.classList.toggle('is-video', video);
 
-  // Every chart, table and tile reads its rows here.
-  function read(name) {
-    const source = sources[name];
-    if (!video || source.status !== 'ok') return source;
-    if (name === 'plan') {
-      const paces = {[VIDEO_PERSON]: source.data.paces[VIDEO_PERSON]};
-      return {status: 'ok', data: {...source.data, paces: paces}};
-    }
-    if (!PERSON_SOURCES.includes(name)) return source;
-    return {status: 'ok', data: source.data.filter((r) => r.first_name === VIDEO_PERSON)};
+  // The name to write: the stand-in when it's blurred.
+  function isBlurred(name) {
+    return video && name !== VIDEO_PERSON;
+  }
+  function shownName(name, short) {
+    if (isBlurred(name)) return VIDEO_STAND_IN;
+    return short || name;
+  }
+  // The same name, ready to put on the page.
+  function nameNode(name, short) {
+    const shown = shownName(name, short);
+    if (!isBlurred(name)) return document.createTextNode(shown);
+    const blurred = document.createElement('span');
+    blurred.className = 'wr-blur';
+    blurred.textContent = shown;
+    return blurred;
   }
   function setVideo(on) {
     video = on;
     try { localStorage.setItem(VIDEO_KEY, on ? 'on' : 'off'); } catch (e) { /* Storage is blocked, so a reload turns it off. */ }
-    document.documentElement.classList.toggle('is-video', on);
     runAll();
   }
 
@@ -79,9 +84,12 @@ window.dash = (function () {
 
   return {
     colors: ['#e83828', '#f8c818'],
-    data: read,
+    data: (name) => sources[name],
     video: () => video,
     setVideo: setVideo,
+    isBlurred: isBlurred,
+    shownName: shownName,
+    nameNode: nameNode,
     draw: (name, fn) => { if (fn) drawers[name] = fn; run(name); },
     onData: (cb) => { listeners.push(cb); },
     load: load
@@ -365,13 +373,11 @@ button.wr-cw-day:active { translate: 3px 3px; box-shadow: 0 0 0 2px var(--k); }
 .wr-st-ic { width: 22px; height: 22px; flex: none; }
 @keyframes wr-st-in { from { opacity: 0; scale: 1.8; } to { opacity: 1; scale: 1; } }
 @media (prefers-reduced-motion: reduce) { .wr-st { animation: none; } }
-/* video mode: Josh alone, with no names or person buttons */
+/* video mode: the partner's name is blurred */
 .wr-vid-btn { position: absolute; left: 0; bottom: 0; z-index: 4; width: 44px; height: 44px; display: grid; place-items: center; cursor: pointer; border: 0; background: none; color: #fff; padding: 0; }
 .wr-vid-btn svg { width: 16px; height: 16px; padding: 3px; background: var(--panel); box-shadow: 0 0 0 2px var(--k); shape-rendering: crispEdges; }
 .wr-vid-btn[aria-pressed="true"] svg { background: var(--gold); color: var(--k); }
-.is-video .wr-sp.p2, .is-video .wr-seg[aria-label="Person"], .is-video .wr-tag, .is-video .wr-cw-tag, .is-video .wr-hl-p { display: none; }
-.is-video .wr-table th:nth-child(2), .is-video .wr-table td:nth-child(2) { display: none; }
-.is-video .wr-pv, .is-video .wr-goal-ps { grid-template-columns: minmax(0, 1fr); }
+.wr-blur { display: inline-block; filter: blur(3px); user-select: none; }
 @media (max-width: 420px) { .wr-tiles { gap: 14px; } .wr-sp-a { right: 100px; } .wr-sp-b { right: 54px; } }
 
 </style>
@@ -544,7 +550,7 @@ function wrPair(el, vals) {
     if (vals.length > 1 && v.n != null && v.n === best) c.className = 'win';
     const tag = document.createElement('span');
     tag.className = 'wr-tag p' + (i % 2 + 1);
-    tag.textContent = v.name;
+    tag.appendChild(dash.nameNode(v.name));
     const b = document.createElement('b');
     b.textContent = v.text;
     const n = document.createElement('i');
@@ -640,6 +646,9 @@ dash.draw('chart', (el) => {
     [25, 50, 75, 100].forEach((v) => svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(v)).attr('y2', y(v)).style('stroke', 'var(--cds-chart-grid)'));
   }
   svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', H - m.b).attr('y2', H - m.b).style('stroke', 'var(--cds-chart-axis)');
+  // Safari only blurs chart text through an SVG filter.
+  const letterBlur = svg.append('filter').attr('id', 'wr-letter-blur').attr('x', -1).attr('y', -1).attr('width', 3).attr('height', 3);
+  letterBlur.append('feGaussianBlur').attr('stdDeviation', 2.5);
   const showVals = bw >= 10;
   const g = svg.selectAll('g.wr-d').data(days).join('g').attr('class', 'wr-d').attr('transform', (d) => `translate(${x0(d)},0)`);
   g.append('text').attr('x', x0.bandwidth() / 2).attr('y', H - m.b + (multi ? 30 : 17)).attr('text-anchor', 'middle').text((d) => F.day(d));
@@ -652,7 +661,8 @@ dash.draw('chart', (el) => {
         const wf = metric === 'sleep' ? 'sleep_total_minutes' : field;
         const best = d3.max(people, (q) => { const rq = byKey.get(day + '|' + q); return rq ? rq[wf] : null; });
         if (r && r[wf] != null && r[wf] === best) gg.append('circle').attr('class', 'wr-win').attr('cx', cx).attr('cy', H - m.b + 9).attr('r', 8);
-        gg.append('text').attr('x', cx).attr('y', H - m.b + 13).attr('text-anchor', 'middle').text(p.slice(0, 1));
+        const letter = gg.append('text').attr('x', cx).attr('y', H - m.b + 13).attr('text-anchor', 'middle').text(dash.shownName(p).slice(0, 1));
+        if (dash.isBlurred(p)) letter.attr('filter', 'url(#wr-letter-blur)');
       }
       const empty = () => {
         if (metric === 'sleep' && !multi) {
@@ -684,19 +694,18 @@ dash.draw('chart', (el) => {
   tip.className = 'wr-tip';
   tip.hidden = true;
   el.appendChild(tip);
-  const line = (p, r) => {
-    const who = dash.video() ? '' : p + ': ';
-    if (!r) return who + 'no data';
-    if (metric === 'sleep') return r.sleep_total_minutes == null ? who + 'no sleep data' : who + r.sleep_total + ' (deep ' + r.sleep_deep_minutes + ', light ' + r.sleep_light_minutes + ', REM ' + r.sleep_rem_minutes + ', awake ' + r.sleep_awake_minutes + ' min)';
+  const line = (r) => {
+    if (!r) return 'no data';
+    if (metric === 'sleep') return r.sleep_total_minutes == null ? 'no sleep data' : r.sleep_total + ' (deep ' + r.sleep_deep_minutes + ', light ' + r.sleep_light_minutes + ', REM ' + r.sleep_rem_minutes + ', awake ' + r.sleep_awake_minutes + ' min)';
     const v = r[field];
-    return who + (v == null ? 'no data' : metric === 'steps' ? F.int(v) + ' steps' : metric === 'cal' ? F.int(v) + ' active cal' : v);
+    return v == null ? 'no data' : metric === 'steps' ? F.int(v) + ' steps' : metric === 'cal' ? F.int(v) + ' active cal' : v;
   };
   const show = (day) => {
     tip.replaceChildren();
     const h = document.createElement('strong');
     h.textContent = F.day(day);
     tip.appendChild(h);
-    people.forEach((p) => { const dv = document.createElement('div'); dv.textContent = line(p, byKey.get(day + '|' + p)); tip.appendChild(dv); });
+    people.forEach((p) => { const dv = document.createElement('div'); dv.append(dash.nameNode(p), ': ' + line(byKey.get(day + '|' + p))); tip.appendChild(dv); });
     tip.hidden = false;
     const scale = el.clientWidth / W;
     const left = (x0(day) + x0.bandwidth() / 2) * scale - tip.offsetWidth / 2;
@@ -707,7 +716,7 @@ dash.draw('chart', (el) => {
     .on('pointerenter', (e, d) => show(d)).on('click', (e, d) => show(d)).on('pointerleave', () => { tip.hidden = true; });
   const leg = document.createElement('div');
   leg.className = 'wr-legend';
-  const items = metric === 'sleep' ? stages.map((st) => [st[1], st[2]]) : (mcolor && multi) ? [['Winner', mcolor, 1], ['Other', mcolor, 0.4]] : dash.video() ? [] : people.map((p) => [p, pcolor(p), 1]);
+  const items = metric === 'sleep' ? stages.map((st) => [st[1], st[2]]) : (mcolor && multi) ? [['Winner', mcolor, 1], ['Other', mcolor, 0.4]] : people.map((p) => [dash.nameNode(p), pcolor(p), 1]);
   items.forEach(([name, c, o]) => {
     const sp = document.createElement('span');
     const sw = document.createElement('i');
@@ -728,7 +737,9 @@ dash.draw('hl-sleep', (el) => {
   const mark = (e, field, who) => { e.dataset.source = 'highlights'; e.dataset.field = field; e.dataset.where = 'first_name=' + encodeURIComponent(who); return e; };
   s.data.forEach((r) => {
     const box = mk('div');
-    box.appendChild(mk('div', 'wr-hl-p', r.first_name));
+    const who = mk('div', 'wr-hl-p');
+    who.appendChild(dash.nameNode(r.first_name));
+    box.appendChild(who);
     const row = mk('div', 'wr-badges');
     [['Best night', 'best_night', 'best_night_day', 'is-gold'], ['Worst night', 'worst_night', 'worst_night_day', 'is-low']].forEach(([label, v, d, cls]) => {
       const b = mk('div', 'wr-badge ' + cls);
@@ -749,7 +760,9 @@ dash.draw('hl-hr', (el) => {
   const mark = (e, field, who) => { e.dataset.source = 'highlights'; e.dataset.field = field; e.dataset.where = 'first_name=' + encodeURIComponent(who); return e; };
   s.data.forEach((r) => {
     const box = mk('div');
-    box.appendChild(mk('div', 'wr-hl-p', r.first_name));
+    const who = mk('div', 'wr-hl-p');
+    who.appendChild(dash.nameNode(r.first_name));
+    box.appendChild(who);
     const b = mk('div', 'wr-badge is-hot');
     b.appendChild(mk('div', 'wr-badge-t', 'Max HR'));
     const v = mk('b');
@@ -771,7 +784,7 @@ dash.draw('who', (el) => {
   people.forEach((p) => {
     const b = document.createElement('button');
     b.type = 'button';
-    b.textContent = p;
+    b.appendChild(dash.nameNode(p));
     b.setAttribute('aria-pressed', String(p === who));
     b.addEventListener('click', () => { window.wr.who = p; dash.draw('who'); dash.draw('table'); });
     el.appendChild(b);
@@ -791,7 +804,7 @@ dash.draw('act-who', (el) => {
   people.forEach((p) => {
     const b = document.createElement('button');
     b.type = 'button';
-    b.textContent = p;
+    b.appendChild(dash.nameNode(p));
     b.setAttribute('aria-pressed', String(p === who));
     b.addEventListener('click', () => { window.wr.actWho = p; dash.draw('act-who'); dash.draw('acts'); dash.draw('pop-acts'); });
     el.appendChild(b);
@@ -816,7 +829,7 @@ dash.draw('table', (tb) => {
     tr.dataset.key = encodeURIComponent(r.day) + ',' + encodeURIComponent(r.first_name);
     const d = tr.insertCell();
     d.textContent = F.day(r.day);
-    tr.insertCell().textContent = r.first_name;
+    tr.insertCell().appendChild(dash.nameNode(r.first_name));
     cols.forEach((c) => {
       const td = tr.insertCell();
       const v = r[c];
@@ -1203,14 +1216,21 @@ function wrCalOthers(day, name, acts, goal) {
   return acts.filter((a) => a.day === day.day && a.first_name === name && a !== goal && ['run', 'bike', 'swim'].includes(wrSportOf(a.activity_type || '')));
 }
 
+// One person's name tag, short enough for a day.
+function wrCalTag(name, index) {
+  const tag = wrMk('span', 'wr-cw-tag p' + (index % 2 + 1));
+  const short = name === 'Sydney' ? 'Syd' : name;
+  tag.appendChild(dash.nameNode(name, short));
+  return tag;
+}
+
 // One person's head and goal workout, with their other workouts below.
 function wrCalPerson(day, name, index, acts) {
   const a = day.early ? null : wrCalPick(day, name, acts);
   const others = day.early ? [] : wrCalOthers(day, name, acts, a);
   const row = wrMk('div', 'wr-cw-p' + (a ? '' : ' is-empty'));
   const art = wrMk('div', 'wr-cw-art');
-  const short = name === 'Sydney' ? 'Syd' : name;
-  row.append(art, wrMk('span', 'wr-cw-tag p' + (index % 2 + 1), short));
+  row.append(art, wrCalTag(name, index));
   if (!a) row.appendChild(wrMk('span', 'wr-cw-pace', '—'));
   if (a) {
     const mins = a.duration_minutes || 1;
@@ -1225,7 +1245,7 @@ function wrCalPerson(day, name, index, acts) {
       img.src = look.src;
       img.width = Math.round(look.w * WR_HEAD_SCALE);
       img.height = Math.round(look.h * WR_HEAD_SCALE);
-      img.alt = name + ', ' + {sweat: 'sweating', cool: 'cool down', chill: 'chill'}[mood];
+      img.alt = dash.shownName(name) + ', ' + {sweat: 'sweating', cool: 'cool down', chill: 'chill'}[mood];
       art.appendChild(img);
     }
     wrCalNumbers(row, a, day.pre ? null : {minutes: day.minutes, miles: day.miles});
@@ -1247,13 +1267,13 @@ function wrCalRecap(page, people, acts) {
   tile.appendChild(wrMk('span', 'wr-cw-sess', 'Minutes'));
   people.forEach((p, i) => {
     const box = wrMk('div', 'wr-cw-p');
-    box.appendChild(wrMk('span', 'wr-cw-tag p' + (i % 2 + 1), p === 'Sydney' ? 'Syd' : p));
+    box.appendChild(wrCalTag(p, i));
     ['swim', 'bike', 'run'].forEach((sport) => {
       const mine = acts.filter((a) => shown.has(a.day) && a.first_name === p && wrSportOf(a.activity_type || '') === sport);
       const minutes = Math.round(d3.sum(mine, (a) => a.duration_minutes || 0));
       const line = wrMk('div', 'wr-cw-sum');
       line.append(wrMk('span', null, window.wrCal.labels[sport]), String(minutes));
-      line.setAttribute('aria-label', p + ' ' + sport + ' ' + minutes + ' minutes this week');
+      line.setAttribute('aria-label', dash.shownName(p) + ' ' + sport + ' ' + minutes + ' minutes this week');
       box.appendChild(line);
     });
     tile.appendChild(box);
@@ -1432,7 +1452,9 @@ dash.draw('pop-goal', (el) => {
   const ps = wrMk('div', 'wr-goal-ps');
   wrCalPeople().forEach((p, i) => {
     const box = wrMk('div', 'wr-goal-p');
-    box.appendChild(wrMk('span', 'wr-tag p' + (i % 2 + 1), p));
+    const tag = wrMk('span', 'wr-tag p' + (i % 2 + 1));
+    tag.appendChild(dash.nameNode(p));
+    box.appendChild(tag);
     const own = wrCalDayFor(day, p);
     if (own !== day && !own.pre) box.appendChild(wrMk('b', null, own.length));
     const zone = zones.status === 'ok' ? zones.data.find((z) => z.first_name === p) : null;
