@@ -1,4 +1,4 @@
-"""Write the L7 fitness page's eight data files from Supabase."""
+"""Write the L7 fitness page's nine data files from Supabase."""
 
 import datetime
 import decimal
@@ -45,11 +45,13 @@ def main():
     activity_hr = build_activity_hr(activity_rows)
     zones = build_zones(day_rows)
 
-    # The calendar covers the plan's days.
+    # The calendar runs from the first stored day to the plan's end.
     plan_days = read_plan_days()
-    plan_first_day = datetime.date.fromisoformat(plan_days[0]['day'])
+    calendar_first_day = read_first_stored_day()
     plan_last_day = datetime.date.fromisoformat(plan_days[len(plan_days) - 1]['day'])
-    plan_activity_rows = read_rows(ACTIVITY_TABLE_PATH, plan_first_day, plan_last_day, 'start_time_local.asc')
+    calendar_day_rows = read_rows(USER_DAY_TABLE_PATH, calendar_first_day, plan_last_day, 'day.asc,first_name.asc')
+    calendar_days = build_calendar_days(calendar_day_rows)
+    plan_activity_rows = read_rows(ACTIVITY_TABLE_PATH, calendar_first_day, plan_last_day, 'start_time_local.asc')
     plan_activities = build_activities(day_rows, plan_activity_rows)
     plan_activity_hr = build_activity_hr(plan_activity_rows)
 
@@ -59,12 +61,13 @@ def main():
     write_file(site_folder, 'week.json', week)
     write_file(site_folder, 'activity_hr.json', activity_hr)
     write_file(site_folder, 'zones.json', zones)
+    write_file(site_folder, 'calendar_days.json', calendar_days)
     write_file(site_folder, 'plan_activities.json', plan_activities)
     write_file(site_folder, 'plan_activity_hr.json', plan_activity_hr)
 
     # Logs show counts only.
     print(f'{first_day} to {today}: {len(days)} days, {len(activities)} activities, {len(activity_hr)} heart-rate minutes, {len(zones)} zone sets.')
-    print(f'{plan_first_day} to {plan_last_day}: {len(plan_activities)} plan activities, {len(plan_activity_hr)} heart-rate minutes.')
+    print(f'{calendar_first_day} to {plan_last_day}: {len(calendar_days)} calendar days, {len(plan_activities)} activities, {len(plan_activity_hr)} heart-rate minutes.')
 
 
 def read_plan_days():
@@ -76,6 +79,25 @@ def read_plan_days():
         plan = json.load(plan_file)
 
     return plan['days']
+
+
+def read_first_stored_day():
+    supabase_url = os.environ['SUPABASE_URL']
+    query = urllib.parse.urlencode([
+        ('select', 'day'),
+        ('order', 'day.asc'),
+        ('limit', '1'),
+    ])
+    table_url = supabase_url + USER_DAY_TABLE_PATH + '?' + query
+
+    secret_key = os.environ['SUPABASE_SECRET_KEY']
+    read_headers = {'apikey': secret_key, 'Accept': 'application/json'}
+    read_request = urllib.request.Request(table_url, headers=read_headers)
+
+    response = urllib.request.urlopen(read_request, timeout=READ_TIMEOUT_SECONDS)
+    rows = json.loads(response.read())
+    response.close()
+    return datetime.date.fromisoformat(rows[0]['day'])
 
 
 def read_rows(table_path, first_day, last_day, order):
@@ -168,6 +190,22 @@ def build_days(day_rows):
         days.append(day)
 
     return days
+
+
+def build_calendar_days(day_rows):
+    # Only what the calendar shows, since the page is public.
+    calendar_days = []
+    for i in range(len(day_rows)):
+        day_row = day_rows[i]
+        calendar_day = {
+            'day': day_row['day'],
+            'first_name': day_row['first_name'],
+            'coffee_cups': day_row['coffee_cups'],
+            'ate_healthy': day_row['ate_healthy'],
+        }
+        calendar_days.append(calendar_day)
+
+    return calendar_days
 
 
 def build_activities(day_rows, activity_rows):
