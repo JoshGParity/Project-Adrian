@@ -1076,12 +1076,6 @@ function wrCalPeople() {
   return Object.keys(plan.data.paces);
 }
 
-// The day as one person's plan has it. A person with no goal that day has no plan.
-function wrCalDayFor(day, name) {
-  if (!day.goals || !(name in day.goals)) return day;
-  return day.goals[name] ? {...day, ...day.goals[name]} : {...day, pre: true};
-}
-
 // What one person did on one plan day, and how it scores.
 function wrCalActual(day, name) {
   const s = dash.data('plan_activities');
@@ -1342,7 +1336,7 @@ dash.draw('cal', (el) => {
       if (!day.pre && C.zoneSplit(day).length) { col.classList.add('has-split'); col.style.setProperty('--zframe', C.zoneFrame(day)); }
       wrCalSessions(day).forEach((chip) => col.appendChild(chip));
       if (day.movements) col.appendChild(wrMk('div', 'wr-cw-mv', day.movements.join(', ')));
-      people.forEach((p, i) => col.appendChild(wrCalPerson(wrCalDayFor(day, p), p, i, acts)));
+      people.forEach((p, i) => col.appendChild(wrCalPerson(day, p, i, acts)));
       if (opens) {
         const goal = day.pre ? 'No plan' : (day.sessions || [day]).map((x) => x.session + ' ' + x.length).join(', ');
         col.type = 'button';
@@ -1455,12 +1449,10 @@ dash.draw('pop-goal', (el) => {
     const tag = wrMk('span', 'wr-tag p' + (i % 2 + 1));
     tag.appendChild(dash.nameNode(p));
     box.appendChild(tag);
-    const own = wrCalDayFor(day, p);
-    if (own !== day && !own.pre) box.appendChild(wrMk('b', null, own.length));
     const zone = zones.status === 'ok' ? zones.data.find((z) => z.first_name === p) : null;
-    if (own.z2_percent != null && !own.pre && zone) box.appendChild(wrMk('b', null, 'Z2 ' + zone.zone2_low_bpm + '-' + zone.zone2_high_bpm + ' bpm'));
-    if (own.sport === 'run' && !own.test && !own.pre && s.data.paces[p]) box.appendChild(wrMk('b', null, s.data.paces[p]));
-    const act = wrCalActual(own, p);
+    if (day.z2_percent != null && zone) box.appendChild(wrMk('b', null, 'Z2 ' + zone.zone2_low_bpm + '-' + zone.zone2_high_bpm + ' bpm'));
+    if (day.sport === 'run' && !day.test && s.data.paces[p]) box.appendChild(wrMk('b', null, s.data.paces[p]));
+    const act = wrCalActual(day, p);
     if (act && act.text) box.appendChild(wrMk('i', 'is-' + act.status, act.text));
     const stamps = wrStamps(day, p);
     if (stamps) box.appendChild(stamps);
