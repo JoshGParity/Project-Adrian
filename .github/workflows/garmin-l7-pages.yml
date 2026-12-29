@@ -34,7 +34,7 @@ jobs:
           cp garmin/l7_site/phone.html _site/phone.html
           cp -r garmin/l7_site/icons _site/icons
 
-      # Write the eight data files. Logs show counts only.
+      # Write the nine data files. Logs show counts only.
       - name: Write the L7 data files
         env:
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}

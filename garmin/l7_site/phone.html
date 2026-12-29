@@ -26,7 +26,7 @@ async function check(width) {
   await wait(300);
   let chips = 0;
   const bad = [];
-  for (let week = 0; week < 6; week++) {
+  for (;;) {
     doc.querySelectorAll('.wr-cw-line').forEach((line) => {
       chips++;
       const day = line.closest('.wr-cw-day').getBoundingClientRect();
